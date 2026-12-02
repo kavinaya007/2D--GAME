@@ -106,7 +106,7 @@
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
           <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum. Drag optical nodes A and B, or select one and use <kbd>W</kbd>/<kbd>S</kbd> and <kbd>←</kbd>/<kbd>→</kbd> to position it.</p></div><span class="instruction-mark">◈</span></li>
-          <li><span class="instruction-number">03</span><div><h2>Route the light</h2><p>Guide the pendulum beam into node A, align node B with the chosen lock, then press <kbd>SPACE</kbd>. Click a lock on the pendulum arc to select it.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">03</span><div><h2>Route the light</h2><p>Click a lock on the pendulum arc, guide the pendulum beam into node A, and align node B with the lock. Press <kbd>SPACE</kbd> to emit white light; only intersected nodes carry the beam onward.</p></div><span class="instruction-mark">◎</span></li>
           <li><span class="instruction-number">04</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
@@ -148,7 +148,7 @@
           </div>
 
           <div class="stage-frame">
-            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum and two-node spectroscope in a clockmaker's attic. Use A and D to rotate the pendulum, drag optical nodes A and B or use W, S, and the arrow keys to position them, click a lock to select it, and press Space to activate the light."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum and two-node white-light spectroscope in a clockmaker's attic. Use A and D to rotate the pendulum, drag optical nodes A and B or use W, S, and the arrow keys to position them, click a lock to select it, and press Space to emit the beam.">
             <div class="stage-corner corner-tl" aria-hidden="true"></div>
             <div class="stage-corner corner-tr" aria-hidden="true"></div>
             <div class="stage-corner corner-bl" aria-hidden="true"></div>
@@ -176,7 +176,8 @@
           <div class="controls-hud" aria-label="Available game controls">
             <span><kbd>A</kbd><kbd>D</kbd> ROTATE PENDULUM</span>
             <span><kbd>W</kbd><kbd>S</kbd><kbd>←</kbd><kbd>→</kbd> MOVE SELECTED NODE</span>
-            <span><kbd>SPACE</kbd> SEND LIGHT</span>
+            <span><kbd>SPACE</kbd> EMIT WHITE BEAM</span>
+            <label class="beam-power-control" for="light-intensity"><span>BEAM POWER</span><input id="light-intensity" type="range" min="20" max="100" step="5" value="85"><output id="light-intensity-value" for="light-intensity">85%</output></label>
             <span>DRAG A/B · CLICK LOCK TO SELECT</span>
             <span><kbd>R</kbd> RESTART</span>
             <span><kbd>ESC</kbd> PAUSE</span>
