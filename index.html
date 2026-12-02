@@ -15,10 +15,10 @@
       <a class="brand" href="#" aria-label="The Meridian Observatory home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 42 42" fill="none">
-            <circle cx="21" cy="21" r="17.5" />
-            <circle cx="21" cy="21" r="11.5" />
-            <path d="M21 5v8m0 16v8M5 21h8m16 0h8M9.7 9.7l5.7 5.7m11.2 11.2 5.7 5.7m0-22.6-5.7 5.7m-11.2 11.2-5.7 5.7" />
-            <circle cx="21" cy="21" r="2.5" />
+            <circle cx="21" cy="21" r="17.5"></circle>
+            <circle cx="21" cy="21" r="11.5"></circle>
+            <path d="M21 5v8m0 16v8M5 21h8m16 0h8M9.7 9.7l5.7 5.7m11.2 11.2 5.7 5.7m0-22.6-5.7 5.7m-11.2 11.2-5.7 5.7"></path>
+            <circle cx="21" cy="21" r="2.5"></circle>
           </svg>
         </span>
         <span class="brand-copy">
@@ -30,9 +30,9 @@
         <span class="chapter-label"><span class="live-dot"></span> FIELD STUDY <b>NO. 07</b></span>
         <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn sound on">
           <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 10v4h4l5 4V6l-5 4H4Z" />
-            <path class="sound-wave" d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" />
-            <path class="sound-mute" d="m16 9 5 6m0-6-5 6" />
+            <path d="M4 10v4h4l5 4V6l-5 4H4Z"></path>
+            <path class="sound-wave" d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"></path>
+            <path class="sound-mute" d="m16 9 5 6m0-6-5 6"></path>
           </svg>
           <span id="sound-label">SOUND OFF</span>
         </button>
@@ -48,7 +48,7 @@
           <div class="intro-actions">
             <button class="button button-primary" id="start-button" type="button">
               <span>Start Adventure</span>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"></path></svg>
             </button>
             <button class="button button-quiet" id="how-button" type="button">
               <span class="play-icon" aria-hidden="true">?</span> How to Play
@@ -68,21 +68,24 @@
             <p class="panel-kicker">THE ACOUSTIC ENGINE</p>
             <h2>Resonance chamber</h2>
           </div>
-          <div class="instrument-status"><span class="status-orb"></span><span id="status-text">AWAITING CALIBRATION</span></div>
+          <div class="instrument-status" id="instrument-status"><span class="status-orb"></span><span id="status-text" aria-live="polite">AWAITING CALIBRATION</span></div>
         </div>
 
         <div class="stage-frame">
-          <div class="stage-corner corner-tl"></div><div class="stage-corner corner-tr"></div>
-          <div class="stage-corner corner-bl"></div><div class="stage-corner corner-br"></div>
-          <canvas id="game-canvas" aria-label="Animated pendulum in a resonance chamber. Press Space or click the chamber to capture a note as it passes through the center."></canvas>
+          <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum in a resonance chamber. Press Space or click the chamber to capture a note as it passes through the center."></canvas>
+          <div class="stage-corner corner-tl" aria-hidden="true"></div>
+          <div class="stage-corner corner-tr" aria-hidden="true"></div>
+          <div class="stage-corner corner-bl" aria-hidden="true"></div>
+          <div class="stage-corner corner-br" aria-hidden="true"></div>
           <div class="stage-overlay" id="stage-overlay">
             <div class="overlay-ring" aria-hidden="true"><span>✦</span></div>
             <p class="overlay-kicker">THE ENGINE IS SLEEPING</p>
             <p class="overlay-copy">Begin the field study to awaken the spectroscope.</p>
             <button id="stage-start-button" class="stage-start" type="button">AWAKEN THE ENGINE <span>↗</span></button>
           </div>
-          <div class="stage-hint" id="stage-hint">PRESS <kbd>SPACE</kbd> OR CLICK TO CAPTURE</div>
+          <div class="stage-hint is-visible" id="stage-hint">PRESS <kbd>SPACE</kbd> OR CLICK TO CAPTURE</div>
           <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span></div>
+          <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
         </div>
 
         <div class="game-info">
@@ -90,12 +93,12 @@
             <span class="info-icon objective-icon" aria-hidden="true">◎</span>
             <div><p class="info-label">YOUR FIELD NOTE</p><p class="info-value">Capture <strong>3 resonant notes</strong></p></div>
           </div>
-          <div class="info-divider"></div>
+          <div class="info-divider" aria-hidden="true"></div>
           <div class="info-block note-block">
             <span class="info-icon note-icon" aria-hidden="true">♫</span>
-            <div><p class="info-label">NOTES FOUND</p><div class="note-slots" aria-label="Zero of three notes found"><span class="note-slot"></span><span class="note-slot"></span><span class="note-slot"></span></div></div>
+            <div><p class="info-label">NOTES FOUND</p><div class="note-slots" id="note-slots" aria-label="Zero of three notes found"><span class="note-slot"></span><span class="note-slot"></span><span class="note-slot"></span></div></div>
           </div>
-          <div class="info-divider"></div>
+          <div class="info-divider" aria-hidden="true"></div>
           <div class="info-block best-block">
             <span class="info-icon best-icon" aria-hidden="true">✧</span>
             <div><p class="info-label">BEST STREAK</p><p class="info-value"><strong id="streak-readout">00</strong> <span class="muted">/ 03</span></p></div>
@@ -119,6 +122,5 @@
     </ol>
     <button class="button button-primary guide-cta" id="guide-start-button" type="button"><span>Begin the field study</span><span aria-hidden="true">↗</span></button>
   </dialog>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
