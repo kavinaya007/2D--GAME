@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09131d">
+    <meta name="description" content="Tune the ancient observatory in Pendulum-Chime Spectroscope, a clockwork timing adventure.">
+    <title>Pendulum-Chime Spectroscope</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Pendulum-Chime Spectroscope home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>THE MERIDIAN<br>OBSERVATORY</span>
+        </a>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">♫</span>
+          <span id="sound-label">SOUND ON</span>
+        </button>
+      </header>
+
+      <section class="intro" aria-labelledby="game-title">
+        <p class="eyebrow"><span></span> A CLOCKWORK HARMONY <span></span></p>
+        <h1 id="game-title">Pendulum-Chime <em>Spectroscope</em></h1>
+        <p class="subtitle">Where time keeps the tune, and every note unlocks a little more of the cosmos.</p>
+      </section>
+
+      <section class="game-layout" aria-label="Game">
+        <div class="game-column">
+          <div class="game-frame">
+            <div class="frame-topline">
+              <span><span class="live-dot" id="live-dot"></span><span id="game-state" aria-live="polite">OBSERVATORY AT REST</span></span>
+              <span class="frame-coordinate">LAT. 51° 30′ 26″ N</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="game-canvas" aria-label="Pendulum and chime timing game. Press Space or click the canvas to strike the chime.">
+                Your browser does not support HTML Canvas.
+              </canvas>
+              <div class="canvas-hint" id="canvas-hint">THE INSTRUMENT AWAITS ITS FIRST NOTE</div>
+            </div>
+            <div class="frame-footer">
+              <span>FIG. I &nbsp;·&nbsp; THE CELESTIAL REGULATOR</span>
+              <span id="round-indicator">SEQUENCE 01 / 08</span>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="button button-primary" id="start-button" type="button">
+              <span class="button-symbol" aria-hidden="true">▶</span>
+              <span>Start Adventure</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="button button-secondary" id="how-button" type="button">
+              <span class="book-icon" aria-hidden="true">⌘</span>
+              <span>How to Play</span>
+            </button>
+            <p class="key-hint">OR PRESS <kbd>SPACE</kbd> TO STRIKE</p>
+          </div>
+        </div>
+
+        <aside class="info-panel" aria-label="Expedition information">
+          <div class="panel-heading">
+            <span class="panel-index">01 — FIELD NOTES</span>
+            <span class="panel-star" aria-hidden="true">✳</span>
+          </div>
+          <div class="score-block">
+            <p class="label">HARMONIC RESONANCE</p>
+            <div class="score-row"><span id="score">00</span><span class="score-unit">NOTES</span></div>
+            <div class="score-track" aria-label="Sequence progress">
+              <span id="progress-bar"></span>
+            </div>
+          </div>
+          <div class="panel-divider"></div>
+          <div class="note-block">
+            <p class="label">SEEKING FREQUENCY</p>
+            <div class="frequency-row">
+              <span class="note-orb" id="note-orb"></span>
+              <span id="target-note">A♭</span>
+              <span class="frequency-hz" id="frequency-hz">415.3 Hz</span>
+            </div>
+            <p class="note-description" id="note-description">Listen for the golden chime.</p>
+          </div>
+          <div class="panel-divider"></div>
+          <div class="mission">
+            <p class="label">YOUR OBSERVATION</p>
+            <p id="mission-text" aria-live="polite">The observatory sleeps. Begin your adventure to tune the celestial regulator.</p>
+          </div>
+          <div class="panel-quote">
+            <span class="quote-mark">“</span>
+            <p>Every orbit remembers<br>the music of the spheres.</p>
+            <span class="quote-credit">— THE FIRST ASTRONOMER</span>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="page-footer">
+        <span>AN EXPEDITION THROUGH TIME &amp; TONE</span>
+        <span class="footer-divider">✳</span>
+        <span>EST. 1897 &nbsp;·&nbsp; MERIDIAN INSTITUTE</span>
+      </footer>
+    </main>
+
+    <dialog class="how-dialog" id="how-dialog" aria-labelledby="dialog-title">
+      <button class="dialog-close" id="dialog-close" type="button" aria-label="Close instructions">×</button>
+      <p class="eyebrow">THE FIELD GUIDE</p>
+      <h2 id="dialog-title">Tune the <em>cosmos.</em></h2>
+      <p class="dialog-intro">The pendulum is the observatory’s conductor. Help it find its voice.</p>
+      <ol class="guide-list">
+        <li><span>01</span><p>Watch the pendulum swing through its golden orbit.</p></li>
+        <li><span>02</span><p>Strike when the bob meets the glowing mark on the arc.</p></li>
+        <li><span>03</span><p>Use <kbd>SPACE</kbd> or click the canvas. Find all eight notes to complete the sequence.</p></li>
+      </ol>
+      <button class="button button-primary dialog-start" id="dialog-start" type="button">Begin the adventure <span aria-hidden="true">↗</span></button>
+    </dialog>
+  </body>
+</html>
