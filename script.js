@@ -13,6 +13,8 @@
     swing: document.querySelector("#swing-readout"),
     selectedNode: document.querySelector("#selected-node-readout"),
     rotation: document.querySelector("#rotation-readout"),
+    velocity: document.querySelector("#velocity-readout"),
+    length: document.querySelector("#length-readout"),
     scope: document.querySelector("#scope-readout"),
     streak: document.querySelector("#streak-readout"),
     sound: document.querySelector("#sound-toggle"),
@@ -27,12 +29,14 @@
 
   const TAU = Math.PI * 2;
   const MAX_SWING = 0.67;
+  const MAX_PENDULUM_ANGLE = 1.12;
+  const REFERENCE_PENDULUM_LENGTH = 3.5;
   const SPECTROSCOPE_NODES = [-0.3, 0, 0.3];
   const NOTES = [523.25, 659.25, 783.99];
   const LEVELS = {
-    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, swingSpeed: 1.15 },
-    artisan: { name: "THE ARTISAN", captureWindow: 0.12, swingSpeed: 1.35 },
-    master: { name: "THE HOROLOGER", captureWindow: 0.075, swingSpeed: 1.55 }
+    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018 },
+    artisan: { name: "THE ARTISAN", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.8, damping: 0.021 },
+    master: { name: "THE HOROLOGER", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024 }
   };
   let selectedLevel = LEVELS.apprentice;
   let game;
@@ -154,13 +158,13 @@
       }));
     }
 
-    draw(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation) {
+    draw(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength) {
       const { width, height, context: ctx } = this;
       const animationTime = this.reduceMotion ? 0 : time;
       this.drawRoom(animationTime);
       this.drawParticles(animationTime);
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
-      this.drawPendulum(animationTime, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation);
+      this.drawPendulum(animationTime, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength);
     }
 
     drawRoom(time) {
@@ -526,11 +530,11 @@
       ctx.restore();
     }
 
-    drawPendulum(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation) {
+    drawPendulum(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength) {
       const { width, height, context: ctx } = this;
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
-      const length = Math.min(height * 0.67, width * 0.43);
+      const length = Math.min(height * 0.67, width * 0.43) * pendulumLength / REFERENCE_PENDULUM_LENGTH;
       const bobX = pivotX + Math.sin(angle) * length;
       const bobY = pivotY + Math.cos(angle) * length;
       const bobRadius = Math.max(17, Math.min(width * 0.027, 24));
@@ -541,6 +545,7 @@
       this.drawSupport(pivotX, pivotY);
       this.drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive);
       this.drawTarget(targetX, targetY, time, running, lightActive);
+      this.drawOpticalBeam(bobX, bobY, angle, length, lightActive);
       this.drawBobTrail(bobX, bobY, bobRadius, running);
       ctx.save();
       const rodGradient = ctx.createLinearGradient(pivotX, pivotY, bobX, bobY);
@@ -580,7 +585,44 @@
       ctx.restore();
 
       this.drawBob(bobX, bobY, bobRadius);
-      this.drawArcs(pivotX, pivotY, length, pendulumRotation);
+      this.drawArcs(pivotX, pivotY, length);
+    }
+
+    drawOpticalBeam(x, y, angle, length, active) {
+      if (!active) return;
+      const ctx = this.context;
+      const direction = angle + Math.PI / 2;
+      const directionX = Math.cos(direction);
+      const directionY = Math.sin(direction);
+      const perpendicularX = -directionY;
+      const perpendicularY = directionX;
+      const beamLength = length * 0.72;
+      const spread = length * 0.14;
+      const endX = x + directionX * beamLength;
+      const endY = y + directionY * beamLength;
+      const gradient = ctx.createLinearGradient(x, y, endX, endY);
+      gradient.addColorStop(0, "rgba(255, 235, 169, 0.62)");
+      gradient.addColorStop(0.28, "rgba(249, 203, 112, 0.24)");
+      gradient.addColorStop(1, "rgba(249, 203, 112, 0)");
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.moveTo(x - perpendicularX * 2, y - perpendicularY * 2);
+      ctx.lineTo(endX + perpendicularX * spread, endY + perpendicularY * spread);
+      ctx.lineTo(endX - perpendicularX * spread, endY - perpendicularY * spread);
+      ctx.lineTo(x + perpendicularX * 2, y + perpendicularY * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 228, 157, 0.56)";
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = "rgba(255, 211, 117, 0.75)";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawBobTrail(x, y, radius, running) {
@@ -756,13 +798,13 @@
       ctx.restore();
     }
 
-    drawArcs(x, y, length, rotation) {
+    drawArcs(x, y, length) {
       const ctx = this.context;
       ctx.save();
       ctx.strokeStyle = "rgba(204, 174, 117, .11)";
       ctx.setLineDash([2, 7]);
       ctx.beginPath();
-      ctx.arc(x, y, length, Math.PI / 2 - MAX_SWING - rotation, Math.PI / 2 + MAX_SWING - rotation);
+      ctx.arc(x, y, length, Math.PI / 2 - MAX_PENDULUM_ANGLE, Math.PI / 2 + MAX_PENDULUM_ANGLE);
       ctx.stroke();
       ctx.restore();
     }
@@ -777,15 +819,19 @@
       this.angle = 0;
       this.swingAngle = MAX_SWING;
       this.angularVelocity = 0;
-      this.gravity = LEVELS.apprentice.swingSpeed ** 2;
-      this.angularDamping = 0.004;
-      this.escapementImpulse = 0.004;
+      this.gravity = LEVELS.apprentice.gravity;
+      this.pendulumLength = LEVELS.apprentice.pendulumLength;
+      this.angularDamping = LEVELS.apprentice.damping;
+      this.escapementImpulse = 0.02;
+      this.controlTorque = 2.4;
+      this.controlInput = 0;
       this.swingCount = 0;
-      this.pendulumRotation = 0;
       this.scopePosition = 0;
       this.selectedNodeIndex = 1;
       elements.selectedNode.textContent = "02";
-      elements.rotation.textContent = "0°";
+      elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
+      elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
+      elements.length.textContent = `${this.pendulumLength.toFixed(1)}m`;
       elements.scope.textContent = "0°";
       this.pressedKeys = new Set();
       this.paused = false;
@@ -809,17 +855,22 @@
       this.angularVelocity = 0;
       this.angle = this.swingAngle;
       this.swingCount = 1;
-      this.pendulumRotation = 0;
+      this.lightUntil = 0;
+      this.controlInput = 0;
       this.scopePosition = 0;
       this.selectedNodeIndex = 1;
       elements.selectedNode.textContent = "02";
-      elements.rotation.textContent = "0°";
+      elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
+      elements.velocity.textContent = "0°/s";
+      elements.length.textContent = `${level.pendulumLength.toFixed(1)}m`;
       elements.scope.textContent = "0°";
       this.pressedKeys.clear();
       this.renderer.bobTrail.length = 0;
       elements.pauseOverlay.classList.add("is-hidden");
       elements.pauseOverlay.setAttribute("aria-hidden", "true");
-      this.gravity = level.swingSpeed ** 2;
+      this.gravity = level.gravity;
+      this.pendulumLength = level.pendulumLength;
+      this.angularDamping = level.damping;
       this.captureWindow = level.captureWindow;
       this.notes = 0;
       this.streak = 0;
@@ -836,9 +887,8 @@
     updateControls(delta) {
       const pendulumDirection = Number(this.pressedKeys.has("d")) - Number(this.pressedKeys.has("a"));
       const scopeDirection = Number(this.pressedKeys.has("w")) - Number(this.pressedKeys.has("s"));
-      this.pendulumRotation = Math.max(-0.25, Math.min(0.25, this.pendulumRotation + pendulumDirection * delta * 0.7));
       this.scopePosition = Math.max(-0.22, Math.min(0.22, this.scopePosition + scopeDirection * delta * 0.55));
-      elements.rotation.textContent = `${Math.round(this.pendulumRotation * 180 / Math.PI)}°`;
+      this.controlInput += (pendulumDirection - this.controlInput) * Math.min(1, delta * 8);
       elements.scope.textContent = `${Math.round(this.scopePosition * 180 / Math.PI)}°`;
     }
 
@@ -850,7 +900,7 @@
       const { width, height } = this.renderer;
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
-      const length = Math.min(height * 0.67, width * 0.43);
+      const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
       let closestIndex = -1;
       let closestDistance = 24;
 
@@ -873,7 +923,7 @@
 
     activateLight() {
       if (!this.running) return;
-      this.lightUntil = performance.now() + 320;
+      this.lightUntil = performance.now() + 1800;
       this.capture();
     }
 
@@ -882,6 +932,7 @@
       this.running = false;
       this.paused = true;
       this.pressedKeys.clear();
+      this.controlInput = 0;
       elements.pauseOverlay.classList.remove("is-hidden");
       elements.pauseOverlay.setAttribute("aria-hidden", "false");
       this.setStatus("ENGINE PAUSED");
@@ -967,18 +1018,29 @@
         const step = delta / steps;
         for (let index = 0; index < steps; index += 1) {
           const previousAngle = this.swingAngle;
-          const angularAcceleration = -this.gravity * Math.sin(this.swingAngle) - this.angularDamping * this.angularVelocity;
+          const angularAcceleration = -(this.gravity / this.pendulumLength) * Math.sin(this.swingAngle)
+            - this.angularDamping * this.angularVelocity
+            + this.controlInput * this.controlTorque;
           this.angularVelocity += angularAcceleration * step;
           this.swingAngle += this.angularVelocity * step;
           if ((previousAngle > 0 && this.swingAngle <= 0) || (previousAngle < 0 && this.swingAngle >= 0)) {
             this.swingCount += 1;
             this.angularVelocity += Math.sign(this.angularVelocity) * this.escapementImpulse;
           }
+          if (this.swingAngle > MAX_PENDULUM_ANGLE) {
+            this.swingAngle = MAX_PENDULUM_ANGLE;
+            this.angularVelocity = Math.min(0, this.angularVelocity) - Math.max(0, this.angularVelocity) * 0.3;
+          } else if (this.swingAngle < -MAX_PENDULUM_ANGLE) {
+            this.swingAngle = -MAX_PENDULUM_ANGLE;
+            this.angularVelocity = Math.max(0, this.angularVelocity) - Math.min(0, this.angularVelocity) * 0.3;
+          }
         }
-        this.angle = this.swingAngle + this.pendulumRotation;
+        this.angle = this.swingAngle;
+        elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
+        elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
         elements.swing.textContent = String(this.swingCount).padStart(2, "0");
       }
-      this.renderer.draw(timestamp, this.angle, this.running, this.scopePosition, this.selectedNodeIndex, timestamp < this.lightUntil, this.pendulumRotation);
+      this.renderer.draw(timestamp, this.angle, this.running, this.scopePosition, this.selectedNodeIndex, timestamp < this.lightUntil, this.pendulumLength);
       window.requestAnimationFrame(this.animate);
     }
   }
