@@ -105,8 +105,9 @@
         </div>
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
-          <li><span class="instruction-number">02</span><div><h2>Listen for the center</h2><p>Press <kbd>SPACE</kbd> or click the canvas as the pendulum crosses its glowing resonance mark.</p></div><span class="instruction-mark">◎</span></li>
-          <li><span class="instruction-number">03</span><div><h2>Restore the melody</h2><p>Capture all three notes. Choose a harder level for a faster swing and a narrower timing window.</p></div><span class="instruction-mark">♫</span></li>
+          <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum and <kbd>W</kbd>/<kbd>S</kbd> to reposition the spectroscope.</p></div><span class="instruction-mark">◈</span></li>
+          <li><span class="instruction-number">03</span><div><h2>Illuminate a node</h2><p>Press <kbd>SPACE</kbd> to activate the light source, or click a node on the pendulum's arc to select and activate it.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">04</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
           <button class="button button-primary" id="instructions-play" type="button"><span>Begin the field study</span><span aria-hidden="true">↗</span></button>
@@ -147,7 +148,7 @@
           </div>
 
           <div class="stage-frame">
-            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum in a clockmaker's attic workshop. Press Space or click to capture a note as it passes through the center."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum in a clockmaker's attic workshop. Use A and D to rotate the pendulum, W and S to position the spectroscope, Space to activate the light, and click a node to select and activate it."></canvas>
             <div class="stage-corner corner-tl" aria-hidden="true"></div>
             <div class="stage-corner corner-tr" aria-hidden="true"></div>
             <div class="stage-corner corner-bl" aria-hidden="true"></div>
@@ -158,9 +159,27 @@
               <p class="overlay-copy">Begin the field study to awaken the spectroscope.</p>
               <button id="stage-start-button" class="stage-start" type="button">AWAKEN THE ENGINE <span>↗</span></button>
             </div>
-            <div class="stage-hint is-visible" id="stage-hint">PRESS <kbd>SPACE</kbd> OR CLICK TO CAPTURE</div>
-            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span></div>
+            <div class="stage-overlay pause-overlay is-hidden" id="pause-overlay" aria-hidden="true">
+              <div class="overlay-ring" aria-hidden="true"><span>Ⅱ</span></div>
+              <p class="overlay-kicker">THE ENGINE IS PAUSED</p>
+              <p class="overlay-copy">Take a breath. Your calibration is waiting.</p>
+              <div class="pause-actions">
+                <button id="resume-button" class="stage-start" type="button">RESUME <span>↗</span></button>
+                <button id="pause-menu-button" class="stage-start" type="button">RETURN TO MENU <span>↗</span></button>
+              </div>
+            </div>
+            <div class="stage-hint is-visible" id="stage-hint">CLICK A NODE OR PRESS <kbd>SPACE</kbd> TO ACTIVATE LIGHT</div>
+            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">NODE</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ROT</span><span id="rotation-readout">0°</span><span class="readout-label">SCOPE</span><span id="scope-readout">0°</span></div>
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="controls-hud" aria-label="Available game controls">
+            <span><kbd>A</kbd><kbd>D</kbd> ROTATE PENDULUM</span>
+            <span><kbd>W</kbd><kbd>S</kbd> POSITION SCOPE</span>
+            <span><kbd>SPACE</kbd> ACTIVATE LIGHT</span>
+            <span>CLICK NODE TO SELECT + ACTIVATE</span>
+            <span><kbd>R</kbd> RESTART</span>
+            <span><kbd>ESC</kbd> PAUSE</span>
           </div>
 
           <div class="game-info">

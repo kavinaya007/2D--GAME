@@ -6,10 +6,14 @@
   const elements = {
     screens: [...document.querySelectorAll(".screen")],
     overlay: document.querySelector("#stage-overlay"),
+    pauseOverlay: document.querySelector("#pause-overlay"),
     hint: document.querySelector("#stage-hint"),
     status: document.querySelector("#status-text"),
     statusPanel: document.querySelector("#instrument-status"),
     swing: document.querySelector("#swing-readout"),
+    selectedNode: document.querySelector("#selected-node-readout"),
+    rotation: document.querySelector("#rotation-readout"),
+    scope: document.querySelector("#scope-readout"),
     streak: document.querySelector("#streak-readout"),
     sound: document.querySelector("#sound-toggle"),
     soundLabel: document.querySelector("#sound-label"),
@@ -23,6 +27,7 @@
 
   const TAU = Math.PI * 2;
   const MAX_SWING = 0.67;
+  const SPECTROSCOPE_NODES = [-0.3, 0, 0.3];
   const NOTES = [523.25, 659.25, 783.99];
   const LEVELS = {
     apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, swingSpeed: 1.15 },
@@ -47,7 +52,13 @@
     if (currentScreen === nextScreen) return;
 
     if (currentScreen) {
-      if (currentScreen.id === "game-screen") game.running = false;
+      if (currentScreen.id === "game-screen") {
+        game.running = false;
+        game.paused = false;
+        game.pressedKeys.clear();
+        elements.pauseOverlay.classList.add("is-hidden");
+        elements.pauseOverlay.setAttribute("aria-hidden", "true");
+      }
       currentScreen.classList.remove("is-active");
       currentScreen.classList.add("is-exiting");
       currentScreen.setAttribute("aria-hidden", "true");
@@ -60,6 +71,8 @@
     nextScreen.setAttribute("aria-hidden", "false");
     nextScreen.inert = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (screenId === "game-screen") canvas.focus({ preventScroll: true });
+    if (screenId === "main-menu") document.querySelector("#main-menu #start-button").focus({ preventScroll: true });
   }
 
   elements.screens.forEach((screen) => {
@@ -139,13 +152,13 @@
       }));
     }
 
-    draw(time, angle, running) {
+    draw(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation) {
       const { width, height, context: ctx } = this;
       const animationTime = this.reduceMotion ? 0 : time;
       this.drawRoom(animationTime);
       this.drawParticles(animationTime);
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
-      this.drawPendulum(animationTime, angle, running);
+      this.drawPendulum(animationTime, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation);
     }
 
     drawRoom(time) {
@@ -511,16 +524,20 @@
       ctx.restore();
     }
 
-    drawPendulum(time, angle, running) {
+    drawPendulum(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumRotation) {
       const { width, height, context: ctx } = this;
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
       const length = Math.min(height * 0.67, width * 0.43);
       const bobX = pivotX + Math.sin(angle) * length;
       const bobY = pivotY + Math.cos(angle) * length;
+      const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex] + scopePosition;
+      const targetX = pivotX + Math.sin(targetAngle) * length;
+      const targetY = pivotY + Math.cos(targetAngle) * length;
 
       this.drawSupport(pivotX, pivotY);
-      this.drawTarget(pivotX, pivotY + length, time, running);
+      this.drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive);
+      this.drawTarget(targetX, targetY, time, running, lightActive);
       ctx.save();
       ctx.setLineDash([3, 5]);
       ctx.strokeStyle = "rgba(204, 184, 136, 0.16)";
@@ -550,7 +567,31 @@
       ctx.restore();
 
       this.drawBob(bobX, bobY, Math.max(17, Math.min(width * 0.027, 24)));
-      this.drawArcs(pivotX, pivotY, length);
+      this.drawArcs(pivotX, pivotY, length, pendulumRotation);
+    }
+
+    drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive) {
+      const ctx = this.context;
+      ctx.save();
+      for (let index = 0; index < SPECTROSCOPE_NODES.length; index += 1) {
+        const angle = SPECTROSCOPE_NODES[index] + scopePosition;
+        const x = pivotX + Math.sin(angle) * length;
+        const y = pivotY + Math.cos(angle) * length;
+        const selected = index === selectedNodeIndex;
+        ctx.beginPath();
+        ctx.arc(x, y, selected ? 7 : 5, 0, TAU);
+        ctx.fillStyle = selected && lightActive ? "#fff0bc" : selected ? "#e5c27c" : "#6e644e";
+        ctx.strokeStyle = selected ? "rgba(246, 218, 154, 0.9)" : "rgba(213, 182, 123, 0.55)";
+        ctx.lineWidth = 1.5;
+        if (selected) {
+          ctx.shadowColor = "rgba(239, 195, 106, 0.85)";
+          ctx.shadowBlur = lightActive ? 22 : 10;
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      ctx.restore();
     }
 
     drawSupport(x, y) {
@@ -572,20 +613,20 @@
       ctx.restore();
     }
 
-    drawTarget(x, y, time, running) {
+    drawTarget(x, y, time, running, lightActive) {
       const ctx = this.context;
       const pulse = 0.5 + (Math.sin(time * 0.0026) + 1) * 0.14;
       ctx.save();
       ctx.strokeStyle = `rgba(232, 199, 123, ${pulse})`;
       ctx.shadowColor = "rgba(225, 190, 112, 0.68)";
-      ctx.shadowBlur = 12 + Math.sin(time * 0.0026) * 4;
+      ctx.shadowBlur = lightActive ? 30 : 12 + Math.sin(time * 0.0026) * 4;
       ctx.beginPath();
-      ctx.arc(x, y, 25, 0, TAU);
+      ctx.arc(x, y, lightActive ? 31 : 25, 0, TAU);
       ctx.stroke();
       ctx.shadowBlur = 0;
       ctx.beginPath();
-      ctx.arc(x, y, 3, 0, TAU);
-      ctx.fillStyle = running ? "#f0d99f" : "#ddc27e";
+      ctx.arc(x, y, lightActive ? 5 : 3, 0, TAU);
+      ctx.fillStyle = lightActive ? "#fff0bc" : running ? "#f0d99f" : "#ddc27e";
       ctx.fill();
       ctx.restore();
     }
@@ -616,13 +657,13 @@
       ctx.restore();
     }
 
-    drawArcs(x, y, length) {
+    drawArcs(x, y, length, rotation) {
       const ctx = this.context;
       ctx.save();
       ctx.strokeStyle = "rgba(204, 174, 117, .11)";
       ctx.setLineDash([2, 7]);
       ctx.beginPath();
-      ctx.arc(x, y, length, Math.PI / 2 - MAX_SWING, Math.PI / 2 + MAX_SWING);
+      ctx.arc(x, y, length, Math.PI / 2 - MAX_SWING - rotation, Math.PI / 2 + MAX_SWING - rotation);
       ctx.stroke();
       ctx.restore();
     }
@@ -635,6 +676,15 @@
       this.running = false;
       this.elapsed = 0;
       this.angle = 0;
+      this.pendulumRotation = 0;
+      this.scopePosition = 0;
+      this.selectedNodeIndex = 1;
+      elements.selectedNode.textContent = "02";
+      elements.rotation.textContent = "0°";
+      elements.scope.textContent = "0°";
+      this.pressedKeys = new Set();
+      this.paused = false;
+      this.lightUntil = 0;
       this.swingSpeed = LEVELS.apprentice.swingSpeed;
       this.captureWindow = LEVELS.apprentice.captureWindow;
       this.notes = 0;
@@ -649,8 +699,18 @@
 
     start(level) {
       this.running = true;
+      this.paused = false;
       this.elapsed = 0;
       this.angle = MAX_SWING;
+      this.pendulumRotation = 0;
+      this.scopePosition = 0;
+      this.selectedNodeIndex = 1;
+      elements.selectedNode.textContent = "02";
+      elements.rotation.textContent = "0°";
+      elements.scope.textContent = "0°";
+      this.pressedKeys.clear();
+      elements.pauseOverlay.classList.add("is-hidden");
+      elements.pauseOverlay.setAttribute("aria-hidden", "true");
       this.swingSpeed = level.swingSpeed;
       this.captureWindow = level.captureWindow;
       this.notes = 0;
@@ -664,11 +724,74 @@
       this.showFeedback("THE ENGINE IS AWAKE");
     }
 
+    updateControls(delta) {
+      const pendulumDirection = Number(this.pressedKeys.has("d")) - Number(this.pressedKeys.has("a"));
+      const scopeDirection = Number(this.pressedKeys.has("w")) - Number(this.pressedKeys.has("s"));
+      this.pendulumRotation = Math.max(-0.25, Math.min(0.25, this.pendulumRotation + pendulumDirection * delta * 0.7));
+      this.scopePosition = Math.max(-0.22, Math.min(0.22, this.scopePosition + scopeDirection * delta * 0.55));
+      elements.rotation.textContent = `${Math.round(this.pendulumRotation * 180 / Math.PI)}°`;
+      elements.scope.textContent = `${Math.round(this.scopePosition * 180 / Math.PI)}°`;
+    }
+
+    get targetAngle() {
+      return SPECTROSCOPE_NODES[this.selectedNodeIndex] + this.scopePosition;
+    }
+
+    selectNodeAt(x, y) {
+      const { width, height } = this.renderer;
+      const pivotX = width / 2;
+      const pivotY = Math.max(36, height * 0.09);
+      const length = Math.min(height * 0.67, width * 0.43);
+      let closestIndex = -1;
+      let closestDistance = 24;
+
+      for (let index = 0; index < SPECTROSCOPE_NODES.length; index += 1) {
+        const angle = SPECTROSCOPE_NODES[index] + this.scopePosition;
+        const nodeX = pivotX + Math.sin(angle) * length;
+        const nodeY = pivotY + Math.cos(angle) * length;
+        const distance = Math.hypot(x - nodeX, y - nodeY);
+        if (distance < closestDistance) {
+          closestIndex = index;
+          closestDistance = distance;
+        }
+      }
+
+      if (closestIndex < 0) return false;
+      this.selectedNodeIndex = closestIndex;
+      elements.selectedNode.textContent = String(closestIndex + 1).padStart(2, "0");
+      return true;
+    }
+
+    activateLight() {
+      if (!this.running) return;
+      this.lightUntil = performance.now() + 320;
+      this.capture();
+    }
+
+    pause() {
+      if (!this.running) return;
+      this.running = false;
+      this.paused = true;
+      this.pressedKeys.clear();
+      elements.pauseOverlay.classList.remove("is-hidden");
+      elements.pauseOverlay.setAttribute("aria-hidden", "false");
+      this.setStatus("ENGINE PAUSED");
+    }
+
+    resume() {
+      if (!this.paused) return;
+      this.paused = false;
+      this.running = true;
+      elements.pauseOverlay.classList.add("is-hidden");
+      elements.pauseOverlay.setAttribute("aria-hidden", "true");
+      this.setStatus("ENGINE IN MOTION");
+    }
+
     capture() {
       if (!this.running || this.elapsed - this.lastCapture < 0.3) return;
       this.lastCapture = this.elapsed;
 
-      if (Math.abs(this.angle) <= this.captureWindow) {
+      if (Math.abs(this.angle - this.targetAngle) <= this.captureWindow) {
         this.notes += 1;
         this.streak += 1;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -680,6 +803,7 @@
 
         if (this.notes === NOTES.length) {
           this.running = false;
+          this.paused = false;
           this.setStatus("MELODY RESTORED");
           this.showFeedback("THE MELODY IS WHOLE");
           elements.hint.classList.remove("is-visible");
@@ -729,11 +853,12 @@
       this.lastFrame = timestamp;
       if (this.running) {
         this.elapsed += delta;
-        this.angle = MAX_SWING * Math.cos(this.elapsed * this.swingSpeed);
+        this.updateControls(delta);
+        this.angle = MAX_SWING * Math.cos(this.elapsed * this.swingSpeed) + this.pendulumRotation;
         const halfSwing = Math.floor((this.elapsed * this.swingSpeed + Math.PI / 2) / Math.PI);
         elements.swing.textContent = String(Math.max(0, halfSwing + 1)).padStart(2, "0");
       }
-      this.renderer.draw(timestamp, this.angle, this.running);
+      this.renderer.draw(timestamp, this.angle, this.running, this.scopePosition, this.selectedNodeIndex, timestamp < this.lightUntil, this.pendulumRotation);
       window.requestAnimationFrame(this.animate);
     }
   }
@@ -757,6 +882,7 @@
     elements.overlay.classList.add("is-hidden");
     game.start(level);
     navigateTo("game-screen");
+    canvas.focus({ preventScroll: true });
   }
 
   document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
@@ -790,16 +916,56 @@
     document.body.classList.toggle("reduce-motion", enabled);
     renderer.reduceMotion = enabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
-  canvas.addEventListener("click", () => game.capture());
+  document.querySelector("#resume-button").addEventListener("click", () => {
+    game.resume();
+    canvas.focus({ preventScroll: true });
+  });
+  document.querySelector("#pause-menu-button").addEventListener("click", () => navigateTo("main-menu"));
+  canvas.addEventListener("click", (event) => {
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    game.selectNodeAt(x, y);
+    game.activateLight();
+  });
   window.addEventListener("keydown", (event) => {
-    const targetTag = event.target instanceof HTMLElement ? event.target.tagName : "";
-    const isControl = ["BUTTON", "A", "INPUT", "TEXTAREA", "SELECT"].includes(targetTag);
-    if (event.code === "Space" && document.querySelector("#game-screen").classList.contains("is-active") && !isControl) {
+    const target = event.target instanceof Element ? event.target : null;
+    const isControl = Boolean(target && target.closest("button, a, input, textarea, select, [contenteditable='true']"));
+    const gameIsActive = document.querySelector("#game-screen").classList.contains("is-active");
+    const mainMenuIsActive = document.querySelector("#main-menu").classList.contains("is-active");
+
+    if (event.code === "Escape") {
       event.preventDefault();
-      game.capture();
+      if (gameIsActive) {
+        if (game.running) game.pause();
+        else if (game.paused) game.resume();
+        else navigateTo("main-menu");
+      } else if (!mainMenuIsActive) {
+        navigateTo("main-menu");
+      }
+      return;
     }
-    if (event.code === "Escape" && !document.querySelector("#main-menu").classList.contains("is-active")) {
-      navigateTo("main-menu");
+
+    if (!gameIsActive) return;
+    if (event.code === "KeyR" && !event.repeat) {
+      event.preventDefault();
+      startGame(selectedLevel);
+      return;
+    }
+    if (isControl) return;
+    const key = event.key.toLowerCase();
+    if (["a", "d", "w", "s"].includes(key)) {
+      event.preventDefault();
+      game.pressedKeys.add(key);
+      return;
+    }
+
+    if (event.repeat) return;
+    if (event.code === "Space") {
+      event.preventDefault();
+      game.activateLight();
     }
   });
+  window.addEventListener("keyup", (event) => game.pressedKeys.delete(event.key.toLowerCase()));
+  window.addEventListener("blur", () => game.pressedKeys.clear());
 })();
