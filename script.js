@@ -129,6 +129,7 @@
       this.height = 0;
       this.pixelRatio = 1;
       this.particles = [];
+      this.bobTrail = [];
       this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
@@ -143,6 +144,7 @@
       this.canvas.width = Math.round(this.width * this.pixelRatio);
       this.canvas.height = Math.round(this.height * this.pixelRatio);
       this.context.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+      this.bobTrail = [];
       this.particles = Array.from({ length: Math.max(34, Math.floor(this.width / 15)) }, () => ({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
@@ -531,6 +533,7 @@
       const length = Math.min(height * 0.67, width * 0.43);
       const bobX = pivotX + Math.sin(angle) * length;
       const bobY = pivotY + Math.cos(angle) * length;
+      const bobRadius = Math.max(17, Math.min(width * 0.027, 24));
       const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex] + scopePosition;
       const targetX = pivotX + Math.sin(targetAngle) * length;
       const targetY = pivotY + Math.cos(targetAngle) * length;
@@ -538,6 +541,35 @@
       this.drawSupport(pivotX, pivotY);
       this.drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive);
       this.drawTarget(targetX, targetY, time, running, lightActive);
+      this.drawBobTrail(bobX, bobY, bobRadius, running);
+      ctx.save();
+      const rodGradient = ctx.createLinearGradient(pivotX, pivotY, bobX, bobY);
+      rodGradient.addColorStop(0, "#e0c47e");
+      rodGradient.addColorStop(0.35, "#766447");
+      rodGradient.addColorStop(0.72, "#d0ad69");
+      rodGradient.addColorStop(1, "#59442c");
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(0,0,0,.8)";
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = "#312a20";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY + 5);
+      ctx.lineTo(bobX, bobY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = rodGradient;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 230, 171, 0.72)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pivotX - 1, pivotY + 4);
+      ctx.lineTo(bobX - 1, bobY - 1);
+      ctx.stroke();
+      ctx.restore();
+
+      this.drawChainLinks(pivotX, pivotY + 8, bobX, bobY - bobRadius * 0.55);
       ctx.save();
       ctx.setLineDash([3, 5]);
       ctx.strokeStyle = "rgba(204, 184, 136, 0.16)";
@@ -547,27 +579,56 @@
       ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.shadowColor = "rgba(0,0,0,.7)";
-      ctx.shadowBlur = 9;
-      ctx.strokeStyle = "#745e3e";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(pivotX + 1, pivotY + 6);
-      ctx.lineTo(bobX, bobY);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "#cfb375";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(pivotX, pivotY + 6);
-      ctx.lineTo(bobX, bobY);
-      ctx.stroke();
-      ctx.restore();
-
-      this.drawBob(bobX, bobY, Math.max(17, Math.min(width * 0.027, 24)));
+      this.drawBob(bobX, bobY, bobRadius);
       this.drawArcs(pivotX, pivotY, length, pendulumRotation);
+    }
+
+    drawBobTrail(x, y, radius, running) {
+      if (running) {
+        this.bobTrail.push({ x, y });
+        if (this.bobTrail.length > 12) this.bobTrail.shift();
+      }
+      if (this.bobTrail.length < 2) return;
+
+      const ctx = this.context;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(this.bobTrail[0].x, this.bobTrail[0].y);
+      for (const point of this.bobTrail.slice(1)) ctx.lineTo(point.x, point.y);
+      ctx.strokeStyle = "rgba(237, 191, 102, 0.18)";
+      ctx.lineWidth = radius * 0.72;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(239, 184, 83, 0.42)";
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      for (let index = 0; index < this.bobTrail.length - 1; index += 1) {
+        const point = this.bobTrail[index];
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius * (0.14 + index / this.bobTrail.length * 0.18), 0, TAU);
+        ctx.fillStyle = `rgba(255, 205, 112, ${0.025 + index / this.bobTrail.length * 0.11})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawChainLinks(startX, startY, endX, endY) {
+      const ctx = this.context;
+      const dx = endX - startX;
+      const dy = endY - startY;
+      const length = Math.hypot(dx, dy);
+      const rotation = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(startX, startY);
+      ctx.rotate(rotation);
+      ctx.strokeStyle = "rgba(227, 197, 137, 0.9)";
+      ctx.lineWidth = 1;
+      for (let distance = 10; distance < length; distance += 9) {
+        ctx.beginPath();
+        ctx.ellipse(distance, 0, 3.2, 1.8, distance % 18 === 0 ? 0.35 : -0.35, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive) {
@@ -597,18 +658,36 @@
     drawSupport(x, y) {
       const ctx = this.context;
       ctx.save();
-      ctx.fillStyle = "#5f5139";
+      const mount = ctx.createLinearGradient(x, y - 16, x, y + 8);
+      mount.addColorStop(0, "#d0ad69");
+      mount.addColorStop(0.45, "#756044");
+      mount.addColorStop(1, "#30271d");
+      ctx.fillStyle = mount;
       ctx.strokeStyle = "#c8aa70";
       ctx.lineWidth = 1;
       ctx.fillRect(x - 59, y - 10, 118, 10);
       ctx.strokeRect(x - 59, y - 10, 118, 10);
+      ctx.fillRect(x - 8, y - 16, 16, 17);
+      ctx.strokeRect(x - 8, y - 16, 16, 17);
+      for (const boltX of [x - 48, x + 48]) {
+        ctx.fillStyle = "#d5b875";
+        ctx.beginPath();
+        ctx.arc(boltX, y - 5, 2.2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#51412c";
+        ctx.beginPath();
+        ctx.arc(boltX, y - 5, 0.8, 0, TAU);
+        ctx.fill();
+      }
       ctx.fillStyle = "#bba06a";
       ctx.beginPath();
-      ctx.arc(x, y + 5, 6, 0, TAU);
+      ctx.arc(x, y + 5, 7, 0, TAU);
       ctx.fill();
+      ctx.strokeStyle = "#e7d19a";
+      ctx.stroke();
       ctx.fillStyle = "#28313a";
       ctx.beginPath();
-      ctx.arc(x, y + 5, 2, 0, TAU);
+      ctx.arc(x, y + 5, 2.5, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
@@ -650,6 +729,26 @@
       ctx.beginPath();
       ctx.arc(x, y, radius * 0.68, 0, TAU);
       ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 225, 160, .55)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(x, y + radius * 0.08, radius * 0.75, radius * 0.29, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(76, 52, 29, .72)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(x, y + radius * 0.11, radius * 0.61, radius * 0.21, 0, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 241, 199, .72)";
+      ctx.beginPath();
+      ctx.ellipse(x - radius * 0.33, y - radius * 0.39, radius * 0.19, radius * 0.1, -0.55, 0, TAU);
+      ctx.fill();
+      for (const angle of [-0.75, 0.75, 2.4, 3.9]) {
+        ctx.fillStyle = "rgba(255, 226, 164, .8)";
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(angle) * radius * 0.55, y + Math.sin(angle) * radius * 0.55, 1.2, 0, TAU);
+        ctx.fill();
+      }
       ctx.fillStyle = "rgba(255, 238, 193, .8)";
       ctx.beginPath();
       ctx.arc(x, y, 2.2, 0, TAU);
@@ -676,6 +775,12 @@
       this.running = false;
       this.elapsed = 0;
       this.angle = 0;
+      this.swingAngle = MAX_SWING;
+      this.angularVelocity = 0;
+      this.gravity = LEVELS.apprentice.swingSpeed ** 2;
+      this.angularDamping = 0.004;
+      this.escapementImpulse = 0.004;
+      this.swingCount = 0;
       this.pendulumRotation = 0;
       this.scopePosition = 0;
       this.selectedNodeIndex = 1;
@@ -685,7 +790,6 @@
       this.pressedKeys = new Set();
       this.paused = false;
       this.lightUntil = 0;
-      this.swingSpeed = LEVELS.apprentice.swingSpeed;
       this.captureWindow = LEVELS.apprentice.captureWindow;
       this.notes = 0;
       this.streak = 0;
@@ -701,7 +805,10 @@
       this.running = true;
       this.paused = false;
       this.elapsed = 0;
-      this.angle = MAX_SWING;
+      this.swingAngle = MAX_SWING;
+      this.angularVelocity = 0;
+      this.angle = this.swingAngle;
+      this.swingCount = 1;
       this.pendulumRotation = 0;
       this.scopePosition = 0;
       this.selectedNodeIndex = 1;
@@ -709,14 +816,16 @@
       elements.rotation.textContent = "0°";
       elements.scope.textContent = "0°";
       this.pressedKeys.clear();
+      this.renderer.bobTrail.length = 0;
       elements.pauseOverlay.classList.add("is-hidden");
       elements.pauseOverlay.setAttribute("aria-hidden", "true");
-      this.swingSpeed = level.swingSpeed;
+      this.gravity = level.swingSpeed ** 2;
       this.captureWindow = level.captureWindow;
       this.notes = 0;
       this.streak = 0;
       this.lastCapture = -Infinity;
       this.updateScore();
+      elements.swing.textContent = "01";
       elements.overlay.classList.add("is-hidden");
       elements.hint.classList.add("is-visible");
       elements.statusPanel.classList.add("is-active");
@@ -854,9 +963,20 @@
       if (this.running) {
         this.elapsed += delta;
         this.updateControls(delta);
-        this.angle = MAX_SWING * Math.cos(this.elapsed * this.swingSpeed) + this.pendulumRotation;
-        const halfSwing = Math.floor((this.elapsed * this.swingSpeed + Math.PI / 2) / Math.PI);
-        elements.swing.textContent = String(Math.max(0, halfSwing + 1)).padStart(2, "0");
+        const steps = Math.max(1, Math.ceil(delta / (1 / 120)));
+        const step = delta / steps;
+        for (let index = 0; index < steps; index += 1) {
+          const previousAngle = this.swingAngle;
+          const angularAcceleration = -this.gravity * Math.sin(this.swingAngle) - this.angularDamping * this.angularVelocity;
+          this.angularVelocity += angularAcceleration * step;
+          this.swingAngle += this.angularVelocity * step;
+          if ((previousAngle > 0 && this.swingAngle <= 0) || (previousAngle < 0 && this.swingAngle >= 0)) {
+            this.swingCount += 1;
+            this.angularVelocity += Math.sign(this.angularVelocity) * this.escapementImpulse;
+          }
+        }
+        this.angle = this.swingAngle + this.pendulumRotation;
+        elements.swing.textContent = String(this.swingCount).padStart(2, "0");
       }
       this.renderer.draw(timestamp, this.angle, this.running, this.scopePosition, this.selectedNodeIndex, timestamp < this.lightUntil, this.pendulumRotation);
       window.requestAnimationFrame(this.animate);
