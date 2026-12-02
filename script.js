@@ -13,6 +13,7 @@
     swing: document.querySelector("#swing-readout"),
     selectedNode: document.querySelector("#selected-node-readout"),
     activeOpticalNode: document.querySelector("#active-optical-node-readout"),
+    prismAngle: document.querySelector("#prism-angle-readout"),
     incomingAlignment: document.querySelector("#incoming-alignment-readout"),
     redirectedAlignment: document.querySelector("#redirected-alignment-readout"),
     rotation: document.querySelector("#rotation-readout"),
@@ -37,11 +38,35 @@
   const REFERENCE_PENDULUM_LENGTH = 3.5;
   const SPECTROSCOPE_NODES = [-0.3, 0, 0.3];
   const NOTES = [523.25, 659.25, 783.99];
+  const SPECTRUM = [
+    { name: "RED", wavelength: 700, color: "#ff3b4f" },
+    { name: "ORANGE", wavelength: 620, color: "#ff8738" },
+    { name: "YELLOW", wavelength: 580, color: "#ffd34a" },
+    { name: "GREEN", wavelength: 530, color: "#59e27d" },
+    { name: "BLUE", wavelength: 470, color: "#4cb8ff" },
+    { name: "INDIGO", wavelength: 445, color: "#6974ff" },
+    { name: "VIOLET", wavelength: 400, color: "#c56bff" }
+  ];
+  const REFERENCE_WAVELENGTH = 550;
+  const PRISM_DISPERSION_SCALE = 25;
+  const PRISM_STEERING_LIMIT = 0.4;
   const LEVELS = {
     apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018 },
     artisan: { name: "THE ARTISAN", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.8, damping: 0.021 },
     master: { name: "THE HOROLOGER", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024 }
   };
+
+  function getDispersionAngle(wavelength) {
+    const wavelengthMicrons = wavelength / 1000;
+    const referenceMicrons = REFERENCE_WAVELENGTH / 1000;
+    const refractiveIndex = 1.46 + 0.004 / (wavelengthMicrons * wavelengthMicrons);
+    const referenceIndex = 1.46 + 0.004 / (referenceMicrons * referenceMicrons);
+    return (refractiveIndex - referenceIndex) * PRISM_DISPERSION_SCALE;
+  }
+
+  function angleDifference(from, to) {
+    return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  }
 
   function rayCircleIntersection(origin, direction, center, radius, maxDistance) {
     const offsetX = center.x - origin.x;
@@ -640,7 +665,7 @@
       const target = opticalPath.target;
 
       if (lightIntensity > 0) {
-        opticalPath.segments.forEach((segment) => this.drawBeamSegment(segment.start, segment.end, lightIntensity));
+        opticalPath.segments.forEach((segment) => this.drawBeamSegment(segment.start, segment.end, lightIntensity, segment.color));
         this.drawLightParticles(opticalPath.segments, time, lightIntensity);
       } else {
         this.drawGuideLine(source, opticalPath.projection);
@@ -650,41 +675,88 @@
       }
 
       this.drawWhiteLightEmitter(source.x, source.y, time, lightIntensity);
-      this.drawOpticalNode(nodeA.x, nodeA.y, "A", selectedOpticalNodeIndex === 0, lightIntensity > 0 && opticalPath.incomingAligned);
+      this.drawPrism(nodeA.x, nodeA.y, opticalPath.prismDirection, selectedOpticalNodeIndex === 0, lightIntensity > 0 && opticalPath.incomingAligned);
       this.drawOpticalNode(nodeB.x, nodeB.y, "B", selectedOpticalNodeIndex === 1, lightIntensity > 0 && opticalPath.nodeBHit);
       this.drawAlignmentReadout(opticalPath.incomingAligned, opticalPath.outputAligned);
     }
 
-    drawBeamSegment(start, end, intensity) {
+    drawBeamSegment(start, end, intensity, color) {
       const ctx = this.context;
       const distance = Math.hypot(end.x - start.x, end.y - start.y);
       if (distance < 1 || intensity <= 0) return;
+      const haloColor = color === "#ffffff" ? "#b9e2ff" : color;
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
-      ctx.strokeStyle = `rgba(151, 207, 255, ${0.22 * intensity})`;
+      ctx.strokeStyle = this.colorWithAlpha(haloColor, 0.22 * intensity);
       ctx.lineWidth = 13;
-      ctx.shadowColor = `rgba(189, 225, 255, ${0.85 * intensity})`;
+      ctx.shadowColor = this.colorWithAlpha(haloColor, 0.9 * intensity);
       ctx.shadowBlur = 24 * intensity;
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
-      ctx.strokeStyle = `rgba(226, 242, 255, ${0.74 * intensity})`;
+      ctx.strokeStyle = this.colorWithAlpha(color, 0.78 * intensity);
       ctx.lineWidth = 4;
       ctx.shadowBlur = 11 * intensity;
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${intensity})`;
+      ctx.strokeStyle = this.colorWithAlpha(color, intensity);
       ctx.lineWidth = 1.6;
-      ctx.shadowColor = "#ffffff";
+      ctx.shadowColor = color;
       ctx.shadowBlur = 5 * intensity;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    colorWithAlpha(color, alpha) {
+      const value = Number.parseInt(color.slice(1), 16);
+      const red = (value >> 16) & 255;
+      const green = (value >> 8) & 255;
+      const blue = value & 255;
+      return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+    }
+
+    drawPrism(x, y, angle, selected, illuminated) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.shadowColor = illuminated || selected ? "rgba(204, 239, 255, 0.95)" : "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = illuminated ? 20 : selected ? 12 : 5;
+      ctx.fillStyle = illuminated ? "rgba(196, 230, 246, 0.48)" : "rgba(107, 157, 177, 0.24)";
+      ctx.strokeStyle = illuminated ? "#f5fbff" : selected ? "#dbd8bb" : "#8f9c91";
+      ctx.lineWidth = selected ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-8, -9);
+      ctx.lineTo(-8, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      SPECTRUM.forEach((band, index) => {
+        ctx.strokeStyle = band.color;
+        ctx.globalAlpha = illuminated ? 0.85 : 0.58;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        const stripeY = -5 + index * 1.6;
+        ctx.moveTo(-4, stripeY);
+        ctx.lineTo(5, stripeY * 0.55);
+        ctx.stroke();
+      });
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = "#f0e2bd";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("A", x, y - 21);
       ctx.restore();
     }
 
@@ -724,8 +796,8 @@
           const drift = Math.sin(time * 0.008 + index * 2.1) * 1.5;
           const x = segment.start.x + dx * progress - (dy / distance) * drift;
           const y = segment.start.y + dy * progress + (dx / distance) * drift;
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * intensity})`;
-          ctx.shadowColor = "#dff2ff";
+          ctx.fillStyle = this.colorWithAlpha(segment.color, 0.94 * intensity);
+          ctx.shadowColor = segment.color;
           ctx.shadowBlur = 8 * intensity;
           ctx.beginPath();
           ctx.arc(x, y, 1 + intensity * 1.2, 0, TAU);
@@ -1010,8 +1082,10 @@
       this.selectedNodeIndex = 1;
       this.opticalNodes = this.createDefaultOpticalNodes();
       this.selectedOpticalNodeIndex = 0;
+      this.prismRotation = 0;
       elements.selectedNode.textContent = "02";
       elements.activeOpticalNode.textContent = "A";
+      elements.prismAngle.textContent = "0°";
       elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
       elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
       elements.length.textContent = `${this.pendulumLength.toFixed(1)}m`;
@@ -1064,6 +1138,7 @@
       this.lightUntil = 0;
       this.lightStartedAt = 0;
       this.controlInput = 0;
+      this.prismRotation = 0;
       this.selectedNodeIndex = 1;
       this.opticalNodes = this.createDefaultOpticalNodes();
       this.selectedOpticalNodeIndex = 0;
@@ -1072,6 +1147,7 @@
       elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
       elements.velocity.textContent = "0°/s";
       elements.length.textContent = `${level.pendulumLength.toFixed(1)}m`;
+      elements.prismAngle.textContent = "0°";
       this.pressedKeys.clear();
       this.renderer.bobTrail.length = 0;
       elements.pauseOverlay.classList.add("is-hidden");
@@ -1096,6 +1172,8 @@
       this.controlInput += (pendulumDirection - this.controlInput) * Math.min(1, delta * 8);
       const horizontal = Number(this.pressedKeys.has("arrowright")) - Number(this.pressedKeys.has("arrowleft"));
       const vertical = Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
+      const prismDirection = Number(this.pressedKeys.has("e")) - Number(this.pressedKeys.has("q"));
+      this.prismRotation = Math.max(-0.65, Math.min(0.65, this.prismRotation + prismDirection * delta * 0.8));
       const node = this.opticalNodes[this.selectedOpticalNodeIndex];
       node.x = Math.max(0.04, Math.min(0.96, node.x + horizontal * delta * 0.42));
       node.y = Math.max(0.08, Math.min(0.92, node.y + vertical * delta * 0.42));
@@ -1134,51 +1212,65 @@
       const nodeAIntersection = rayCircleIntersection(source, beamDirection, nodeA, 14, sourceBoundary.distance);
       const segments = [{
         start: source,
-        end: nodeAIntersection ? nodeAIntersection.point : sourceBoundary.point
+        end: nodeAIntersection ? nodeAIntersection.point : sourceBoundary.point,
+        color: "#ffffff"
       }];
       let nodeBHit = false;
       let outputAligned = false;
+      let alignedBand = null;
+      let closestBandAlignment = Infinity;
+      const relayX = nodeB.x - nodeA.x;
+      const relayY = nodeB.y - nodeA.y;
+      const relayLength = Math.hypot(relayX, relayY);
+      const prismDirection = Math.atan2(relayY, relayX) + this.prismRotation;
 
       if (nodeAIntersection) {
-        const relayX = nodeB.x - nodeA.x;
-        const relayY = nodeB.y - nodeA.y;
-        const relayLength = Math.hypot(relayX, relayY);
         if (relayLength > 20) {
-          const relayDirection = { x: relayX / relayLength, y: relayY / relayLength };
-          const relayBoundary = rayToCanvasBoundary(nodeA, relayDirection, width, height);
-          const nodeBIntersection = rayCircleIntersection(
-            nodeA,
-            relayDirection,
-            nodeB,
-            14,
-            Math.min(relayLength, relayBoundary.distance)
-          );
+          const baseDirection = Math.atan2(relayY, relayX);
+          const targetX = target.x - nodeB.x;
+          const targetY = target.y - nodeB.y;
+          const targetDistance = Math.hypot(targetX, targetY);
+          const outputDirection = targetDistance > 0
+            ? { x: targetX / targetDistance, y: targetY / targetDistance }
+            : null;
 
-          if (nodeBIntersection) {
-            nodeBHit = true;
-            segments.push({ start: nodeAIntersection.point, end: nodeBIntersection.point });
-            const targetX = target.x - nodeB.x;
-            const targetY = target.y - nodeB.y;
-            const targetDistance = Math.hypot(targetX, targetY);
-            if (targetDistance > 0) {
-              const outputDirection = { x: targetX / targetDistance, y: targetY / targetDistance };
-              const alignmentDot = relayDirection.x * outputDirection.x + relayDirection.y * outputDirection.y;
-              const alignmentCross = relayDirection.x * outputDirection.y - relayDirection.y * outputDirection.x;
-              const refractionAngle = Math.abs(Math.atan2(alignmentCross, alignmentDot));
-              const outputBoundary = rayToCanvasBoundary(nodeB, outputDirection, width, height);
-              const lockIntersection = rayCircleIntersection(nodeB, outputDirection, target, 16, outputBoundary.distance);
-              outputAligned = refractionAngle <= 0.2 && Boolean(lockIntersection);
+          SPECTRUM.forEach((band) => {
+            const rayAngle = baseDirection + this.prismRotation + getDispersionAngle(band.wavelength);
+            const rayDirection = { x: Math.cos(rayAngle), y: Math.sin(rayAngle) };
+            const rayBoundary = rayToCanvasBoundary(nodeA, rayDirection, width, height);
+            const nodeBIntersection = rayCircleIntersection(
+              nodeA,
+              rayDirection,
+              nodeB,
+              14,
+              Math.min(relayLength, rayBoundary.distance)
+            );
 
-              if (outputAligned) {
-                segments.push({ start: nodeBIntersection.point, end: lockIntersection.point });
-              } else {
-                const missedOutput = rayToCanvasBoundary(nodeB, relayDirection, width, height);
-                segments.push({ start: nodeBIntersection.point, end: missedOutput.point });
-              }
+            if (!nodeBIntersection) {
+              segments.push({ start: nodeAIntersection.point, end: rayBoundary.point, color: band.color });
+              return;
             }
-          } else {
-            segments.push({ start: nodeAIntersection.point, end: relayBoundary.point });
-          }
+
+            nodeBHit = true;
+            segments.push({ start: nodeAIntersection.point, end: nodeBIntersection.point, color: band.color });
+            if (!outputDirection) return;
+
+            const refractionAngle = Math.abs(angleDifference(rayAngle, Math.atan2(outputDirection.y, outputDirection.x)));
+            const outputBoundary = rayToCanvasBoundary(nodeB, outputDirection, width, height);
+            const lockIntersection = rayCircleIntersection(nodeB, outputDirection, target, 16, outputBoundary.distance);
+            const bandAligned = refractionAngle <= PRISM_STEERING_LIMIT && Boolean(lockIntersection);
+            if (bandAligned) {
+              outputAligned = true;
+              if (refractionAngle < closestBandAlignment) {
+                closestBandAlignment = refractionAngle;
+                alignedBand = band;
+              }
+              segments.push({ start: nodeBIntersection.point, end: lockIntersection.point, color: band.color });
+            } else {
+              const missedOutput = rayToCanvasBoundary(nodeB, rayDirection, width, height);
+              segments.push({ start: nodeBIntersection.point, end: missedOutput.point, color: band.color });
+            }
+          });
         }
       }
 
@@ -1188,9 +1280,11 @@
         nodeA,
         nodeB,
         target,
+        prismDirection,
         incomingAligned: Boolean(nodeAIntersection),
         nodeBHit,
         outputAligned,
+        alignedBand,
         segments
       };
     }
@@ -1291,7 +1385,7 @@
       }
 
       if (!alignment.outputAligned) {
-        miss("ALIGN NODE B WITH THE SELECTED LOCK", "NODE B IS OUT OF ALIGNMENT");
+        miss("ROTATE THE PRISM TO SEND A COLOUR THROUGH NODE B", "NO SPECTRAL RAY REACHES THE LOCK");
         return;
       }
 
@@ -1319,7 +1413,7 @@
         }
 
         this.setStatus("RESONANCE CAPTURED");
-        this.showFeedback(`NOTE ${String(this.notes).padStart(2, "0")} CAPTURED`);
+        this.showFeedback(`${alignment.alignedBand.name} · NOTE ${String(this.notes).padStart(2, "0")} CAPTURED`);
       } else {
         miss("MISSED THE RESONANCE", "LISTEN FOR THE NEXT PASS");
       }
@@ -1383,6 +1477,7 @@
       const alignment = this.traceOpticalPath();
       elements.incomingAlignment.textContent = alignment.incomingAligned ? "OK" : "SEEK";
       elements.redirectedAlignment.textContent = alignment.outputAligned ? "OK" : "SEEK";
+      elements.prismAngle.textContent = `${Math.round(this.prismRotation * 180 / Math.PI)}°`;
       const lightIntensity = this.getLightIntensity(timestamp);
       this.renderer.draw(
         timestamp,
@@ -1519,7 +1614,7 @@
     }
     if (isControl) return;
     const key = event.key.toLowerCase();
-    if (["a", "d", "w", "s", "arrowleft", "arrowright"].includes(key)) {
+    if (["a", "d", "w", "s", "q", "e", "arrowleft", "arrowright"].includes(key)) {
       event.preventDefault();
       game.pressedKeys.add(key);
       return;

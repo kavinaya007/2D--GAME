@@ -270,6 +270,17 @@ h1 em { color: var(--gold); font-weight: 500; }
 .beam-power-control { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #a7a28e; }
 .beam-power-control input { width: 68px; height: 12px; margin: 0; accent-color: #e8dfcb; cursor: pointer; }
 .beam-power-control output { min-width: 27px; color: #e9e2d2; text-align: right; }
+.spectrum-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 14px; padding: 9px 5px; border-bottom: 1px solid rgba(195, 159, 96, .12); color: #aaa996; font: 7px var(--mono); letter-spacing: .06em; }
+.spectrum-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.spectrum-legend i { width: 11px; height: 3px; border-radius: 2px; background: var(--spectrum-color); box-shadow: 0 0 7px var(--spectrum-color); }
+.spectrum-legend small { color: #737e80; font: inherit; }
+.spectrum-red { --spectrum-color: #ff3b4f; }
+.spectrum-orange { --spectrum-color: #ff8738; }
+.spectrum-yellow { --spectrum-color: #ffd34a; }
+.spectrum-green { --spectrum-color: #59e27d; }
+.spectrum-blue { --spectrum-color: #4cb8ff; }
+.spectrum-indigo { --spectrum-color: #6974ff; }
+.spectrum-violet { --spectrum-color: #c56bff; }
 
 body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
@@ -313,6 +324,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .setting-row { min-height: 84px; padding: 14px 3px; }
   .setting-row p { max-width: 230px; }
   .controls-hud { justify-content: flex-start; gap: 8px 12px; padding: 10px 4px; font-size: 7px; }
+  .spectrum-legend { justify-content: flex-start; gap: 7px 11px; }
   .stage-hint { max-width: 43%; }
   .stage-readout { max-width: 46%; font-size: 7px; }
 }
