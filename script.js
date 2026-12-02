@@ -1,381 +1,423 @@
 (() => {
-  'use strict';
+  "use strict";
 
-  const SEQUENCE_LENGTH = 8;
-  const SWING_SPEED = 1.35;
-  const SWING_RANGE = 0.77;
-  const HIT_TOLERANCE = 0.115;
-  const NOTES = [
-    { name: 'A♭', frequency: 415.3 },
-    { name: 'B♭', frequency: 466.2 },
-    { name: 'C', frequency: 523.3 },
-    { name: 'E♭', frequency: 622.3 },
-    { name: 'F', frequency: 698.5 },
-    { name: 'G', frequency: 784.0 },
-    { name: 'B♭', frequency: 932.3 },
-    { name: 'C', frequency: 1046.5 }
-  ];
+  const canvas = document.querySelector("#game-canvas");
+  const context = canvas.getContext("2d");
+  const startButton = document.querySelector("#start-button");
+  const stageStartButton = document.querySelector("#stage-start-button");
+  const guideStartButton = document.querySelector("#guide-start-button");
+  const stageOverlay = document.querySelector("#stage-overlay");
+  const stageHint = document.querySelector("#stage-hint");
+  const stageFrame = document.querySelector(".stage-frame");
+  const statusText = document.querySelector("#status-text");
+  const statusIndicator = document.querySelector(".instrument-status");
+  const swingReadout = document.querySelector("#swing-readout");
+  const streakReadout = document.querySelector("#streak-readout");
+  const soundToggle = document.querySelector("#sound-toggle");
+  const soundLabel = document.querySelector("#sound-label");
+  const guideDialog = document.querySelector("#guide-dialog");
+  const toast = document.querySelector("#toast");
+  const noteSlots = [...document.querySelectorAll(".note-slot")];
+  const game = {
+    width: 0,
+    height: 0,
+    pixelRatio: 1,
+    time: 0,
+    angle: 0,
+    angularVelocity: 0,
+    running: false,
+    notes: 0,
+    streak: 0,
+    bestStreak: 0,
+    captureArmed: true,
+    soundEnabled: false,
+    audioContext: null,
+    particles: [],
+    lastFrame: 0,
+    lastCapture: 0,
+    toastTimer: 0
+  };
 
-  const canvas = document.querySelector('#game-canvas');
-  const context = canvas.getContext('2d');
-  const startButton = document.querySelector('#start-button');
-  const howButton = document.querySelector('#how-button');
-  const soundToggle = document.querySelector('#sound-toggle');
-  const soundLabel = document.querySelector('#sound-label');
-  const howDialog = document.querySelector('#how-dialog');
-  const dialogClose = document.querySelector('#dialog-close');
-  const dialogStart = document.querySelector('#dialog-start');
-  const scoreElement = document.querySelector('#score');
-  const progressBar = document.querySelector('#progress-bar');
-  const targetNote = document.querySelector('#target-note');
-  const frequencyHz = document.querySelector('#frequency-hz');
-  const missionText = document.querySelector('#mission-text');
-  const noteDescription = document.querySelector('#note-description');
-  const roundIndicator = document.querySelector('#round-indicator');
-  const gameState = document.querySelector('#game-state');
-  const liveDot = document.querySelector('#live-dot');
-  const canvasHint = document.querySelector('#canvas-hint');
-
-  const stars = Array.from({ length: 60 }, (_, index) => {
-    const seed = (index * 9301 + 49297) % 233280;
-    return {
-      x: seed / 233280,
-      y: ((seed * 7) % 233280) / 233280,
-      size: .4 + ((seed * 13) % 100) / 100 * .9,
-      phase: (seed % 31) / 10
-    };
-  });
-
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-  let running = false;
-  let complete = false;
-  let soundEnabled = true;
-  let score = 0;
-  let attemptCount = 0;
-  let startedAt = 0;
-  let lastStrikeAt = 0;
-  let feedback = '';
-  let feedbackUntil = 0;
-  let audioContext = null;
+  const TAU = Math.PI * 2;
+  const MAX_SWING = 0.67;
+  const NOTES = [523.25, 659.25, 783.99];
 
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = bounds.width;
-    height = bounds.height;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    game.width = bounds.width;
+    game.height = bounds.height;
+    game.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(game.width * game.pixelRatio);
+    canvas.height = Math.round(game.height * game.pixelRatio);
+    context.setTransform(game.pixelRatio, 0, 0, game.pixelRatio, 0, 0);
+    game.particles = Array.from({ length: Math.max(34, Math.floor(game.width / 15)) }, () => ({
+      x: Math.random() * game.width,
+      y: Math.random() * game.height,
+      radius: Math.random() * 1.2 + 0.3,
+      phase: Math.random() * TAU,
+      speed: Math.random() * 0.6 + 0.2
+    }));
   }
 
-  function currentAngle(time) {
-    return SWING_RANGE * Math.sin(time * SWING_SPEED);
-  }
+  function drawBackground(now) {
+    const { width, height } = game;
+    const gradient = context.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, "#0b1a25");
+    gradient.addColorStop(1, "#07121b");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, height);
 
-  function targetAngle() {
-    return score % 2 === 0 ? -.5 : .5;
-  }
+    const glow = context.createRadialGradient(width / 2, height * 0.52, 2, width / 2, height * 0.52, height * 0.72);
+    glow.addColorStop(0, "rgba(57, 76, 80, 0.24)");
+    glow.addColorStop(1, "rgba(9, 19, 28, 0)");
+    context.fillStyle = glow;
+    context.fillRect(0, 0, width, height);
 
-  function drawScene(timestamp) {
-    const time = timestamp / 1000;
-    context.clearRect(0, 0, width, height);
-    drawStars(time);
-    drawInstrument(running ? time - startedAt : time);
-    requestAnimationFrame(drawScene);
-  }
-
-  function drawStars(time) {
-    for (const star of stars) {
-      const alpha = .12 + (Math.sin(time * .65 + star.phase) + 1) * .1;
-      context.fillStyle = `rgba(218, 198, 155, ${alpha})`;
+    for (const particle of game.particles) {
+      const shimmer = 0.2 + (Math.sin(now * 0.0007 * particle.speed + particle.phase) + 1) * 0.24;
       context.beginPath();
-      context.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2);
+      context.arc(particle.x, particle.y, particle.radius, 0, TAU);
+      context.fillStyle = `rgba(218, 196, 146, ${shimmer})`;
       context.fill();
     }
+
+    drawBlueprintGrid();
+    drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
   }
 
-  function drawInstrument(time) {
-    const cx = width / 2;
-    const pivotY = Math.max(43, height * .16);
-    const length = Math.min(height * .47, width * .29, 174);
-    const angle = currentAngle(time);
-    const target = targetAngle();
-    const bobX = cx + Math.sin(angle) * length;
-    const bobY = pivotY + Math.cos(angle) * length;
-    const targetX = cx + Math.sin(target) * length;
-    const targetY = pivotY + Math.cos(target) * length;
-
-    drawDial(cx, pivotY, length, time, target, targetX, targetY);
-    drawTarget(targetX, targetY, time);
-    drawPendulum(cx, pivotY, bobX, bobY);
-    drawInstrumentLabels(cx, pivotY, length);
-  }
-
-  function drawDial(cx, pivotY, length, time, target, targetX, targetY) {
+  function drawBlueprintGrid() {
+    const { width, height } = game;
     context.save();
-    context.lineCap = 'round';
-
-    context.beginPath();
-    context.arc(cx, pivotY, length, Math.PI / 2 - .91, Math.PI / 2 + .91);
-    context.strokeStyle = 'rgba(177, 144, 82, .17)';
+    context.strokeStyle = "rgba(150, 162, 152, 0.045)";
     context.lineWidth = 1;
-    context.stroke();
-
-    context.beginPath();
-    context.arc(cx, pivotY, length, Math.PI / 2 - .78, Math.PI / 2 + .78);
-    context.strokeStyle = 'rgba(211, 183, 123, .26)';
-    context.lineWidth = 1;
-    context.stroke();
-
-    for (let i = 0; i <= 24; i += 1) {
-      const tickAngle = -.8 + (1.6 / 24) * i;
-      const innerRadius = length - (i % 3 === 0 ? 10 : 5);
-      const outerRadius = length - 1;
-      const x1 = cx + Math.sin(tickAngle) * innerRadius;
-      const y1 = pivotY + Math.cos(tickAngle) * innerRadius;
-      const x2 = cx + Math.sin(tickAngle) * outerRadius;
-      const y2 = pivotY + Math.cos(tickAngle) * outerRadius;
+    const gridSize = 34;
+    for (let x = (width % gridSize) / 2; x < width; x += gridSize) {
       context.beginPath();
-      context.moveTo(x1, y1);
-      context.lineTo(x2, y2);
-      context.strokeStyle = i % 3 === 0 ? 'rgba(218, 190, 130, .58)' : 'rgba(218, 190, 130, .23)';
-      context.lineWidth = i % 3 === 0 ? 1.2 : .8;
+      context.moveTo(x, 0);
+      context.lineTo(x, height);
+      context.stroke();
+    }
+    for (let y = (height % gridSize) / 2; y < height; y += gridSize) {
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function drawChamber(cx, cy, radius) {
+    context.save();
+    context.translate(cx, cy);
+    context.strokeStyle = "rgba(201, 171, 113, 0.22)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(0, 0, radius, 0, TAU);
+    context.stroke();
+    context.strokeStyle = "rgba(201, 171, 113, 0.09)";
+    context.beginPath();
+    context.arc(0, 0, radius * 0.83, 0, TAU);
+    context.stroke();
+    context.setLineDash([2, 8]);
+    context.beginPath();
+    context.arc(0, 0, radius * 0.94, 0, TAU);
+    context.stroke();
+    context.setLineDash([]);
+
+    for (let i = 0; i < 60; i++) {
+      const angle = (i / 60) * TAU - Math.PI / 2;
+      const longTick = i % 5 === 0;
+      const inner = radius - (longTick ? 9 : 4);
+      context.strokeStyle = longTick ? "rgba(215, 187, 131, 0.37)" : "rgba(215, 187, 131, 0.18)";
+      context.beginPath();
+      context.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+      context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
       context.stroke();
     }
 
-    context.beginPath();
-    context.ellipse(cx, pivotY + length + 28, Math.min(115, width * .22), 11, 0, 0, Math.PI * 2);
-    context.strokeStyle = 'rgba(174, 138, 76, .2)';
-    context.lineWidth = 1;
-    context.stroke();
-
-    context.beginPath();
-    context.arc(cx, pivotY, 8, 0, Math.PI * 2);
-    context.fillStyle = '#b69860';
-    context.fill();
-    context.beginPath();
-    context.arc(cx, pivotY, 4, 0, Math.PI * 2);
-    context.fillStyle = '#0c1820';
-    context.fill();
-    context.beginPath();
-    context.arc(cx, pivotY, 1.5, 0, Math.PI * 2);
-    context.fillStyle = '#eed79d';
-    context.fill();
-
-    if (feedback && performance.now() < feedbackUntil) {
-      const hit = feedback === 'IN HARMONY';
-      context.fillStyle = hit ? 'rgba(227, 205, 151, .82)' : 'rgba(192, 143, 111, .72)';
-      context.font = '10px "DM Mono", monospace';
-      context.textAlign = 'center';
-      context.letterSpacing = '2px';
-      context.fillText(feedback, cx, Math.min(height - 35, targetY + 45));
-    }
-
     context.restore();
   }
 
-  function drawTarget(x, y, time) {
-    const pulse = 1 + Math.sin(time * 4) * .12;
+  function drawMachine() {
+    const { width, height, angle } = game;
+    const pivotX = width / 2;
+    const pivotY = Math.max(36, height * 0.09);
+    const length = Math.min(height * 0.67, width * 0.43);
+    const bobX = pivotX + Math.sin(angle) * length;
+    const bobY = pivotY + Math.cos(angle) * length;
+
+    drawSupport(pivotX, pivotY);
+    drawResonanceTarget(pivotX, pivotY + length);
     context.save();
-    context.shadowColor = 'rgba(239, 199, 115, .9)';
-    context.shadowBlur = 17;
-    context.strokeStyle = 'rgba(242, 211, 146, .76)';
-    context.lineWidth = 1.2;
+    context.setLineDash([3, 5]);
+    context.strokeStyle = "rgba(204, 184, 136, 0.16)";
     context.beginPath();
-    context.arc(x, y, 10 * pulse, 0, Math.PI * 2);
+    context.moveTo(pivotX, pivotY + 10);
+    context.lineTo(pivotX, height * 0.52);
     context.stroke();
-    context.beginPath();
-    context.arc(x, y, 3, 0, Math.PI * 2);
-    context.fillStyle = '#f2d392';
-    context.fill();
     context.restore();
-  }
 
-  function drawPendulum(cx, pivotY, bobX, bobY) {
-    const gradient = context.createLinearGradient(cx, pivotY, bobX, bobY);
-
-    gradient.addColorStop(0, '#d6bd82');
-    gradient.addColorStop(1, '#927346');
     context.save();
-    context.shadowColor = 'rgba(232, 199, 127, .12)';
-    context.shadowBlur = 5;
+    context.lineCap = "round";
+    context.shadowColor = "rgba(0,0,0,.7)";
+    context.shadowBlur = 9;
+    context.strokeStyle = "#745e3e";
+    context.lineWidth = 5;
     context.beginPath();
-    context.moveTo(cx, pivotY + 5);
+    context.moveTo(pivotX + 1, pivotY + 6);
     context.lineTo(bobX, bobY);
-    context.strokeStyle = gradient;
-    context.lineWidth = 2;
     context.stroke();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#cfb375";
+    context.lineWidth = 1.3;
+    context.beginPath();
+    context.moveTo(pivotX, pivotY + 6);
+    context.lineTo(bobX, bobY);
+    context.stroke();
+    context.restore();
 
+    drawBob(bobX, bobY, Math.max(17, Math.min(width * 0.027, 24)));
+    drawResonanceArcs(pivotX, pivotY, length);
+  }
+
+  function drawResonanceTarget(x, y) {
+    const pulse = 0.5 + (Math.sin(game.time * 2.6) + 1) * 0.14;
+    context.save();
+    context.strokeStyle = `rgba(232, 199, 123, ${pulse})`;
+    context.shadowColor = "rgba(225, 190, 112, 0.68)";
+    context.shadowBlur = 12 + Math.sin(game.time * 2.6) * 4;
     context.beginPath();
-    context.arc(bobX, bobY, 14, 0, Math.PI * 2);
-    context.fillStyle = 'rgba(211, 176, 103, .14)';
+    context.arc(x, y, 25, 0, TAU);
+    context.stroke();
+    context.shadowBlur = 0;
+    context.beginPath();
+    context.arc(x, y, 3, 0, TAU);
+    context.fillStyle = "#ddc27e";
+    context.fill();
+    context.restore();
+  }
+
+  function drawSupport(cx, cy) {
+    context.save();
+    context.translate(cx, cy);
+    const plate = context.createLinearGradient(-42, 0, 42, 0);
+    plate.addColorStop(0, "#51452f");
+    plate.addColorStop(0.5, "#b18f54");
+    plate.addColorStop(1, "#51452f");
+    context.fillStyle = plate;
+    context.fillRect(-43, -8, 86, 13);
+    context.fillStyle = "#d9c18c";
+    context.fillRect(-37, -9, 74, 1);
+    context.beginPath();
+    context.arc(0, 0, 8, 0, TAU);
+    context.fillStyle = "#c8a667";
     context.fill();
     context.beginPath();
-    context.arc(bobX, bobY, 8, 0, Math.PI * 2);
-    const bobGradient = context.createRadialGradient(bobX - 3, bobY - 4, 1, bobX, bobY, 9);
-    bobGradient.addColorStop(0, '#f2d99c');
-    bobGradient.addColorStop(.5, '#b48f53');
-    bobGradient.addColorStop(1, '#674d2c');
-    context.fillStyle = bobGradient;
+    context.arc(0, 0, 3.2, 0, TAU);
+    context.fillStyle = "#19252b";
     context.fill();
-    context.strokeStyle = 'rgba(247, 225, 175, .76)';
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.arc(side * 32, -1.5, 2, 0, TAU);
+      context.fillStyle = "#dfc58d";
+      context.fill();
+    }
+    context.restore();
+  }
+
+  function drawBob(x, y, radius) {
+    const glow = context.createRadialGradient(x, y, radius * 0.1, x, y, radius * 2.5);
+    glow.addColorStop(0, "rgba(223, 190, 118, 0.32)");
+    glow.addColorStop(1, "rgba(223, 190, 118, 0)");
+    context.fillStyle = glow;
+    context.beginPath();
+    context.arc(x, y, radius * 2.5, 0, TAU);
+    context.fill();
+
+    const metal = context.createRadialGradient(x - radius * 0.35, y - radius * 0.4, radius * 0.1, x, y, radius);
+    metal.addColorStop(0, "#ead397");
+    metal.addColorStop(0.35, "#b89559");
+    metal.addColorStop(0.78, "#705532");
+    metal.addColorStop(1, "#332b20");
+    context.fillStyle = metal;
+    context.strokeStyle = "#e2c481";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(x, y, radius, 0, TAU);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.arc(x, y, radius * 0.62, 0, TAU);
+    context.strokeStyle = "rgba(244, 222, 169, .72)";
     context.lineWidth = 1;
     context.stroke();
-
     context.beginPath();
-    context.arc(bobX - 2.5, bobY - 3, 1.6, 0, Math.PI * 2);
-    context.fillStyle = '#fff0c7';
+    context.arc(x, y, radius * 0.22, 0, TAU);
+    context.fillStyle = "#f4dda2";
     context.fill();
-
     context.beginPath();
-    context.arc(cx, pivotY + 6, 2, 0, Math.PI * 2);
-    context.fillStyle = '#f2d392';
+    context.arc(x - radius * 0.34, y - radius * 0.4, radius * 0.12, 0, TAU);
+    context.fillStyle = "rgba(255, 246, 213, .8)";
     context.fill();
-    context.restore();
   }
 
-  function drawInstrumentLabels(cx, pivotY, length) {
+  function drawResonanceArcs(cx, cy, length) {
+    const radius = length * 0.68;
     context.save();
-    context.fillStyle = 'rgba(203, 181, 133, .49)';
-    context.font = '9px "DM Mono", monospace';
-    context.textAlign = 'center';
-    context.letterSpacing = '2px';
-    context.fillText('ORBITAL RESONANCE', cx, pivotY + length + 52);
+    context.strokeStyle = "rgba(214, 190, 136, 0.2)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(cx, cy, radius, Math.PI / 2 - MAX_SWING, Math.PI / 2 + MAX_SWING);
+    context.stroke();
+    for (const side of [-1, 1]) {
+      const angle = Math.PI / 2 + side * MAX_SWING;
+      context.beginPath();
+      context.arc(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 3, 0, TAU);
+      context.fillStyle = "rgba(220, 193, 139, .62)";
+      context.fill();
+    }
     context.restore();
   }
 
-  function updateScoreboard() {
-    scoreElement.textContent = String(score).padStart(2, '0');
-    progressBar.style.width = `${(score / SEQUENCE_LENGTH) * 100}%`;
-    roundIndicator.textContent = `SEQUENCE ${String(Math.min(score + 1, SEQUENCE_LENGTH)).padStart(2, '0')} / ${SEQUENCE_LENGTH}`;
-    const note = NOTES[Math.min(score, SEQUENCE_LENGTH - 1)];
-    targetNote.textContent = note.name;
-    frequencyHz.textContent = `${note.frequency.toFixed(1)} Hz`;
-  }
-
-  function beginAdventure() {
-    if (running) return;
-    if (complete) {
-      score = 0;
-      attemptCount = 0;
-      complete = false;
-      updateScoreboard();
+  function render(now) {
+    const delta = game.lastFrame ? Math.min((now - game.lastFrame) / 1000, 0.05) : 0;
+    game.lastFrame = now;
+    if (game.running) {
+      game.time += delta;
+      game.angle = Math.sin(game.time * 1.55) * MAX_SWING;
+      game.angularVelocity = Math.cos(game.time * 1.55) * MAX_SWING * 1.55;
+      if (Math.abs(game.angle) > 0.26) game.captureArmed = true;
+      swingReadout.textContent = `${Math.abs(game.angle) < 0.08 ? "CENTER" : game.angle < 0 ? "LEFT" : "RIGHT"} · ${Math.round(Math.abs(game.angle) / MAX_SWING * 100)}%`;
+    } else {
+      game.time += delta * 0.22;
+      game.angle = Math.sin(game.time * 0.48) * 0.1;
+      game.angularVelocity = 0;
     }
 
-    running = true;
-    startedAt = performance.now() / 1000;
-    feedback = '';
-    missionText.textContent = 'Strike as the pendulum crosses the glowing mark. Eight notes will restore the regulator.';
-    noteDescription.textContent = 'Strike when the orb meets the golden mark.';
-    gameState.textContent = 'REGULATOR IN MOTION';
-    liveDot.classList.add('is-live');
-    canvasHint.textContent = 'STRIKE WHEN THE PENDULUM MEETS THE GOLDEN MARK';
-    canvasHint.classList.add('is-hidden');
-    startButton.innerHTML = '<span class="button-symbol" aria-hidden="true">✦</span><span>Adventure in Progress</span>';
-    startButton.disabled = true;
-    startButton.setAttribute('aria-disabled', 'true');
+    drawBackground(now);
+    drawMachine();
+    requestAnimationFrame(render);
   }
 
-  function strike() {
-    if (!running || complete) return;
-    const now = performance.now();
-    if (now - lastStrikeAt < 220) return;
-    lastStrikeAt = now;
-    attemptCount += 1;
+  function startGame() {
+    if (game.notes >= 3) resetGame();
+    game.running = true;
+    stageOverlay.classList.add("is-hidden");
+    stageHint.classList.add("is-visible");
+    statusText.textContent = "ENGINE IN MOTION";
+    statusIndicator.classList.add("is-active");
+    swingReadout.textContent = "LISTENING";
+  }
 
-    const time = now / 1000 - startedAt;
-    const difference = Math.abs(currentAngle(time) - targetAngle());
-    if (difference <= HIT_TOLERANCE) {
-      score += 1;
-      feedback = 'IN HARMONY';
-      feedbackUntil = now + 850;
-      playChime(NOTES[score - 1].frequency);
-      updateScoreboard();
-      noteDescription.textContent = 'A clear tone rings through the observatory.';
-      if (score === SEQUENCE_LENGTH) {
-        complete = true;
-        running = false;
-        liveDot.classList.remove('is-live');
-        gameState.textContent = 'SEQUENCE COMPLETE';
-        missionText.textContent = `Beautifully tuned. You restored all eight notes in ${attemptCount} strikes.`;
-        canvasHint.textContent = 'THE CELESTIAL REGULATOR SINGS';
-        canvasHint.classList.remove('is-hidden');
-        startButton.innerHTML = '<span class="button-symbol" aria-hidden="true">↻</span><span>Play Again</span><span class="button-arrow" aria-hidden="true">↗</span>';
-        startButton.disabled = false;
-        startButton.removeAttribute('aria-disabled');
-      } else {
-        missionText.textContent = `Note ${score} of ${SEQUENCE_LENGTH} restored. The next chime is waiting in the opposite arc.`;
+  function resetGame() {
+    game.notes = 0;
+    game.streak = 0;
+    noteSlots.forEach((slot) => slot.classList.remove("is-lit"));
+    document.querySelector(".note-block").setAttribute("aria-label", "Zero of three notes found");
+    streakReadout.textContent = "00";
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("is-visible");
+    window.clearTimeout(game.toastTimer);
+    game.toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1500);
+  }
+
+  function captureNote() {
+    if (!game.running) return;
+    const now = performance.now();
+    if (now - game.lastCapture < 180) return;
+    game.lastCapture = now;
+
+    if (game.captureArmed && Math.abs(game.angle) < 0.16 && Math.abs(game.angularVelocity) > 0.55) {
+      game.captureArmed = false;
+      game.notes += 1;
+      game.streak += 1;
+      game.bestStreak = Math.max(game.bestStreak, game.streak);
+      noteSlots[game.notes - 1].classList.add("is-lit");
+      document.querySelector(".note-block").setAttribute("aria-label", `${game.notes} of three notes found`);
+      streakReadout.textContent = String(game.bestStreak).padStart(2, "0");
+      stageFrame.classList.remove("is-captured");
+      void stageFrame.offsetWidth;
+      stageFrame.classList.add("is-captured");
+      playTone(NOTES[game.notes - 1]);
+      showToast(["A clear note, found.", "The second voice answers.", "The melody is whole."][game.notes - 1]);
+
+      if (game.notes === 3) {
+        game.running = false;
+        statusText.textContent = "FIELD STUDY COMPLETE";
+        statusIndicator.classList.remove("is-active");
+        stageHint.classList.remove("is-visible");
+        stageOverlay.querySelector(".overlay-kicker").textContent = "THE MELODY IS RESTORED";
+        stageOverlay.querySelector(".overlay-copy").textContent = "Three resonant notes, held in perfect time.";
+        stageStartButton.innerHTML = "PLAY THE STUDY AGAIN <span>↗</span>";
+        stageOverlay.classList.remove("is-hidden");
       }
     } else {
-      feedback = 'OUT OF PHASE';
-      feedbackUntil = now + 700;
-      playChime(196, true);
-      noteDescription.textContent = 'Not quite — follow the pendulum’s swing.';
+      game.streak = 0;
+      showToast("Not quite in tune — follow the pendulum.");
+      playTone(190, 0.08);
     }
   }
 
-  function playChime(frequency, mutedTone = false) {
-    if (!soundEnabled) return;
-    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextConstructor) {
-      soundEnabled = false;
-      updateSoundButton();
+  function playTone(frequency, duration = 0.48) {
+    if (!game.soundEnabled) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+      showToast("Audio is not available in this browser.");
       return;
     }
-    if (!audioContext) audioContext = new AudioContextConstructor();
-    if (audioContext.state === 'suspended') audioContext.resume();
+    if (!game.audioContext) game.audioContext = new AudioContextClass();
+    if (game.audioContext.state === "suspended") game.audioContext.resume();
 
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-    oscillator.type = mutedTone ? 'triangle' : 'sine';
-    oscillator.frequency.setValueAtTime(frequency, now);
-    gain.gain.setValueAtTime(.0001, now);
-    gain.gain.exponentialRampToValueAtTime(mutedTone ? .045 : .13, now + .012);
-    gain.gain.exponentialRampToValueAtTime(.0001, now + (mutedTone ? .18 : 1.05));
+    const oscillator = game.audioContext.createOscillator();
+    const gain = game.audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, game.audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, game.audioContext.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, game.audioContext.currentTime + duration);
     oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + (mutedTone ? .19 : 1.08));
+    gain.connect(game.audioContext.destination);
+    oscillator.start();
+    oscillator.stop(game.audioContext.currentTime + duration + 0.02);
   }
 
-  function updateSoundButton() {
-    soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
-    soundToggle.setAttribute('aria-pressed', String(soundEnabled));
-    soundToggle.setAttribute('aria-label', soundEnabled ? 'Turn sound off' : 'Turn sound on');
-    soundToggle.querySelector('.sound-icon').textContent = soundEnabled ? '♫' : '♪';
+  function toggleSound() {
+    game.soundEnabled = !game.soundEnabled;
+    soundToggle.setAttribute("aria-pressed", String(game.soundEnabled));
+    soundToggle.setAttribute("aria-label", game.soundEnabled ? "Turn sound off" : "Turn sound on");
+    soundLabel.textContent = game.soundEnabled ? "SOUND ON" : "SOUND OFF";
+    if (game.soundEnabled) playTone(659.25, 0.2);
   }
 
-  startButton.addEventListener('click', beginAdventure);
-  canvas.addEventListener('click', strike);
-  soundToggle.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    updateSoundButton();
+  function openGuide() {
+    if (!guideDialog.open) guideDialog.showModal();
+  }
+
+  startButton.addEventListener("click", startGame);
+  stageStartButton.addEventListener("click", startGame);
+  guideStartButton.addEventListener("click", () => {
+    guideDialog.close();
+    startGame();
   });
-  howButton.addEventListener('click', () => howDialog.showModal());
-  dialogClose.addEventListener('click', () => howDialog.close());
-  dialogStart.addEventListener('click', () => {
-    howDialog.close();
-    beginAdventure();
-  });
-  howDialog.addEventListener('click', (event) => {
-    if (event.target === howDialog) howDialog.close();
-  });
-  window.addEventListener('keydown', (event) => {
-    const focusedElement = event.target;
-    const isInteractive = focusedElement instanceof HTMLElement
-      && ['BUTTON', 'A', 'INPUT', 'TEXTAREA'].includes(focusedElement.tagName);
-    if (event.code === 'Space' && !howDialog.open && !isInteractive) {
+  document.querySelector("#how-button").addEventListener("click", openGuide);
+  document.querySelector("#help-link").addEventListener("click", openGuide);
+  document.querySelector("#dialog-close").addEventListener("click", () => guideDialog.close());
+  soundToggle.addEventListener("click", toggleSound);
+  canvas.addEventListener("pointerdown", captureNote);
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "Space" && !guideDialog.open && !event.repeat) {
       event.preventDefault();
-      strike();
+      captureNote();
     }
+    if (event.key === "Escape" && guideDialog.open) guideDialog.close();
   });
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("orientationchange", resizeCanvas);
+  if ("ResizeObserver" in window) new ResizeObserver(resizeCanvas).observe(canvas);
 
-  updateScoreboard();
-  updateSoundButton();
   resizeCanvas();
-  requestAnimationFrame(drawScene);
+  requestAnimationFrame(render);
 })();
