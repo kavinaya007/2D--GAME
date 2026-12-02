@@ -12,10 +12,12 @@
     statusPanel: document.querySelector("#instrument-status"),
     swing: document.querySelector("#swing-readout"),
     selectedNode: document.querySelector("#selected-node-readout"),
+    activeOpticalNode: document.querySelector("#active-optical-node-readout"),
+    incomingAlignment: document.querySelector("#incoming-alignment-readout"),
+    redirectedAlignment: document.querySelector("#redirected-alignment-readout"),
     rotation: document.querySelector("#rotation-readout"),
     velocity: document.querySelector("#velocity-readout"),
     length: document.querySelector("#length-readout"),
-    scope: document.querySelector("#scope-readout"),
     streak: document.querySelector("#streak-readout"),
     sound: document.querySelector("#sound-toggle"),
     soundLabel: document.querySelector("#sound-label"),
@@ -158,13 +160,14 @@
       }));
     }
 
-    draw(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength) {
+    draw(time, angle, running, selectedNodeIndex, lightActive, pendulumLength, opticalNodes, selectedOpticalNodeIndex, alignment) {
       const { width, height, context: ctx } = this;
       const animationTime = this.reduceMotion ? 0 : time;
       this.drawRoom(animationTime);
       this.drawParticles(animationTime);
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
-      this.drawPendulum(animationTime, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength);
+      this.drawPendulum(animationTime, angle, running, selectedNodeIndex, lightActive, pendulumLength);
+      this.drawSpectroscope(angle, pendulumLength, lightActive, opticalNodes, selectedOpticalNodeIndex, alignment);
     }
 
     drawRoom(time) {
@@ -530,7 +533,7 @@
       ctx.restore();
     }
 
-    drawPendulum(time, angle, running, scopePosition, selectedNodeIndex, lightActive, pendulumLength) {
+    drawPendulum(time, angle, running, selectedNodeIndex, lightActive, pendulumLength) {
       const { width, height, context: ctx } = this;
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
@@ -538,14 +541,13 @@
       const bobX = pivotX + Math.sin(angle) * length;
       const bobY = pivotY + Math.cos(angle) * length;
       const bobRadius = Math.max(17, Math.min(width * 0.027, 24));
-      const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex] + scopePosition;
+      const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex];
       const targetX = pivotX + Math.sin(targetAngle) * length;
       const targetY = pivotY + Math.cos(targetAngle) * length;
 
       this.drawSupport(pivotX, pivotY);
-      this.drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive);
+      this.drawNodes(pivotX, pivotY, length, selectedNodeIndex, lightActive);
       this.drawTarget(targetX, targetY, time, running, lightActive);
-      this.drawOpticalBeam(bobX, bobY, angle, length, lightActive);
       this.drawBobTrail(bobX, bobY, bobRadius, running);
       ctx.save();
       const rodGradient = ctx.createLinearGradient(pivotX, pivotY, bobX, bobY);
@@ -588,40 +590,124 @@
       this.drawArcs(pivotX, pivotY, length);
     }
 
-    drawOpticalBeam(x, y, angle, length, active) {
-      if (!active) return;
-      const ctx = this.context;
+    drawSpectroscope(angle, pendulumLength, lightActive, opticalNodes, selectedOpticalNodeIndex, alignment) {
+      const { width, height, context: ctx } = this;
+      const pivotX = width / 2;
+      const pivotY = Math.max(36, height * 0.09);
+      const length = Math.min(height * 0.67, width * 0.43) * pendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const source = {
+        x: pivotX + Math.sin(angle) * length,
+        y: pivotY + Math.cos(angle) * length
+      };
+      const nodeA = { x: opticalNodes[0].x * width, y: opticalNodes[0].y * height };
+      const nodeB = { x: opticalNodes[1].x * width, y: opticalNodes[1].y * height };
+      const target = alignment.target;
+      const projection = alignment.projection;
       const direction = angle + Math.PI / 2;
-      const directionX = Math.cos(direction);
-      const directionY = Math.sin(direction);
-      const perpendicularX = -directionY;
-      const perpendicularY = directionX;
-      const beamLength = length * 0.72;
-      const spread = length * 0.14;
-      const endX = x + directionX * beamLength;
-      const endY = y + directionY * beamLength;
-      const gradient = ctx.createLinearGradient(x, y, endX, endY);
-      gradient.addColorStop(0, "rgba(255, 235, 169, 0.62)");
-      gradient.addColorStop(0.28, "rgba(249, 203, 112, 0.24)");
-      gradient.addColorStop(1, "rgba(249, 203, 112, 0)");
+      const rayEnd = {
+        x: source.x + Math.cos(direction) * (alignment.projectionDistance > 0 ? alignment.projectionDistance : 54),
+        y: source.y + Math.sin(direction) * (alignment.projectionDistance > 0 ? alignment.projectionDistance : 54)
+      };
+
+      this.drawBeamSegment(source, rayEnd, lightActive && alignment.incomingAligned, alignment.incomingAligned ? 0.72 : 0.22);
+      if (projection && !alignment.incomingAligned) this.drawGuideLine(projection, nodeA);
+      this.drawBeamSegment(nodeA, nodeB, lightActive && alignment.incomingAligned, alignment.incomingAligned ? 0.7 : 0.13);
+      this.drawBeamSegment(nodeB, target, lightActive && alignment.incomingAligned && alignment.outputAligned, alignment.outputAligned ? 0.64 : 0.12);
+      this.drawOpticalNode(nodeA.x, nodeA.y, "A", selectedOpticalNodeIndex === 0, alignment.incomingAligned && lightActive);
+      this.drawOpticalNode(nodeB.x, nodeB.y, "B", selectedOpticalNodeIndex === 1, alignment.incomingAligned && alignment.outputAligned && lightActive);
+      this.drawAlignmentReadout(alignment.incomingAligned, alignment.outputAligned);
+    }
+
+    drawBeamSegment(start, end, active, opacity) {
+      const ctx = this.context;
+      const distance = Math.hypot(end.x - start.x, end.y - start.y);
+      if (distance < 1) return;
+      const gradient = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      gradient.addColorStop(0, `rgba(255, 235, 169, ${active ? 0.72 : opacity})`);
+      gradient.addColorStop(0.55, `rgba(249, 203, 112, ${active ? 0.42 : opacity * 0.56})`);
+      gradient.addColorStop(1, `rgba(249, 203, 112, ${active ? 0.16 : opacity * 0.24})`);
       ctx.save();
       ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = gradient;
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = active ? 5 : 1.5;
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(255, 211, 117, 0.78)";
+      ctx.shadowBlur = active ? 17 : 3;
       ctx.beginPath();
-      ctx.moveTo(x - perpendicularX * 2, y - perpendicularY * 2);
-      ctx.lineTo(endX + perpendicularX * spread, endY + perpendicularY * spread);
-      ctx.lineTo(endX - perpendicularX * spread, endY - perpendicularY * spread);
-      ctx.lineTo(x + perpendicularX * 2, y + perpendicularY * 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 228, 157, 0.56)";
-      ctx.lineWidth = 1.5;
-      ctx.shadowColor = "rgba(255, 211, 117, 0.75)";
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(endX, endY);
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawGuideLine(start, end) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.strokeStyle = "rgba(230, 194, 123, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawOpticalNode(x, y, label, selected, illuminated) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.shadowColor = illuminated || selected ? "rgba(255, 211, 117, 0.9)" : "rgba(0, 0, 0, 0.6)";
+      ctx.shadowBlur = illuminated ? 18 : selected ? 11 : 4;
+      ctx.fillStyle = "#18232a";
+      ctx.strokeStyle = illuminated ? "#ffe5a0" : selected ? "#dfc17d" : "#9c8456";
+      ctx.lineWidth = selected ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, selected ? 13 : 11, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      const lens = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 7);
+      lens.addColorStop(0, illuminated ? "#fff6cf" : "#d9c18a");
+      lens.addColorStop(0.45, "#9d8451");
+      lens.addColorStop(1, "#30363a");
+      ctx.fillStyle = lens;
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 235, 177, 0.82)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 8.5, -0.8, 2.3);
+      ctx.stroke();
+      ctx.fillStyle = "#e9d39b";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, y - 20);
+      ctx.restore();
+    }
+
+    drawAlignmentReadout(incomingAligned, outputAligned) {
+      const ctx = this.context;
+      const rows = [
+        { label: "A · INCOMING", aligned: incomingAligned },
+        { label: "B · TO LOCK", aligned: outputAligned }
+      ];
+      ctx.save();
+      ctx.font = "8px monospace";
+      ctx.textBaseline = "middle";
+      rows.forEach((row, index) => {
+        const x = 14;
+        const y = 16 + index * 17;
+        ctx.fillStyle = "rgba(7, 15, 20, 0.72)";
+        ctx.fillRect(x, y, 111, 13);
+        ctx.fillStyle = row.aligned ? "#e8d294" : "#8a918a";
+        ctx.fillText(row.label, x + 5, y + 6.5);
+        ctx.textAlign = "right";
+        ctx.fillStyle = row.aligned ? "#f5d686" : "#b2765f";
+        ctx.fillText(row.aligned ? "●" : "○", x + 105, y + 6.5);
+        ctx.textAlign = "left";
+      });
       ctx.restore();
     }
 
@@ -673,11 +759,11 @@
       ctx.restore();
     }
 
-    drawNodes(pivotX, pivotY, length, scopePosition, selectedNodeIndex, lightActive) {
+    drawNodes(pivotX, pivotY, length, selectedNodeIndex, lightActive) {
       const ctx = this.context;
       ctx.save();
       for (let index = 0; index < SPECTROSCOPE_NODES.length; index += 1) {
-        const angle = SPECTROSCOPE_NODES[index] + scopePosition;
+        const angle = SPECTROSCOPE_NODES[index];
         const x = pivotX + Math.sin(angle) * length;
         const y = pivotY + Math.cos(angle) * length;
         const selected = index === selectedNodeIndex;
@@ -826,13 +912,16 @@
       this.controlTorque = 2.4;
       this.controlInput = 0;
       this.swingCount = 0;
-      this.scopePosition = 0;
       this.selectedNodeIndex = 1;
+      this.opticalNodes = this.createDefaultOpticalNodes();
+      this.selectedOpticalNodeIndex = 0;
       elements.selectedNode.textContent = "02";
+      elements.activeOpticalNode.textContent = "A";
       elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
       elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
       elements.length.textContent = `${this.pendulumLength.toFixed(1)}m`;
-      elements.scope.textContent = "0°";
+      elements.incomingAlignment.textContent = "—";
+      elements.redirectedAlignment.textContent = "—";
       this.pressedKeys = new Set();
       this.paused = false;
       this.lightUntil = 0;
@@ -847,29 +936,50 @@
       this.animate(0);
     }
 
+    createDefaultOpticalNodes() {
+      const bounds = this.renderer.canvas.getBoundingClientRect();
+      const width = bounds.width || this.renderer.width;
+      const height = bounds.height || this.renderer.height;
+      if (!width || !height) return [{ x: 0.68, y: 0.76 }, { x: 0.59, y: 0.76 }];
+      const pivotX = width / 2;
+      const pivotY = Math.max(36, height * 0.09);
+      const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const targetX = pivotX;
+      const targetY = pivotY + length;
+      const sourceOffset = Math.min(length * 0.45, height * 0.18, height * 0.92 - targetY);
+      const nodeAY = Math.min(height * 0.92, targetY + Math.max(30, sourceOffset));
+      const nodeBX = targetX;
+      const nodeBY = (targetY + nodeAY) / 2;
+      return [
+        { x: targetX / width, y: nodeAY / height },
+        { x: nodeBX / width, y: nodeBY / height }
+      ];
+    }
+
     start(level) {
       this.running = true;
       this.paused = false;
       this.elapsed = 0;
       this.swingAngle = MAX_SWING;
+      this.pendulumLength = level.pendulumLength;
       this.angularVelocity = 0;
       this.angle = this.swingAngle;
       this.swingCount = 1;
       this.lightUntil = 0;
       this.controlInput = 0;
-      this.scopePosition = 0;
       this.selectedNodeIndex = 1;
+      this.opticalNodes = this.createDefaultOpticalNodes();
+      this.selectedOpticalNodeIndex = 0;
       elements.selectedNode.textContent = "02";
+      elements.activeOpticalNode.textContent = "A";
       elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
       elements.velocity.textContent = "0°/s";
       elements.length.textContent = `${level.pendulumLength.toFixed(1)}m`;
-      elements.scope.textContent = "0°";
       this.pressedKeys.clear();
       this.renderer.bobTrail.length = 0;
       elements.pauseOverlay.classList.add("is-hidden");
       elements.pauseOverlay.setAttribute("aria-hidden", "true");
       this.gravity = level.gravity;
-      this.pendulumLength = level.pendulumLength;
       this.angularDamping = level.damping;
       this.captureWindow = level.captureWindow;
       this.notes = 0;
@@ -886,26 +996,97 @@
 
     updateControls(delta) {
       const pendulumDirection = Number(this.pressedKeys.has("d")) - Number(this.pressedKeys.has("a"));
-      const scopeDirection = Number(this.pressedKeys.has("w")) - Number(this.pressedKeys.has("s"));
-      this.scopePosition = Math.max(-0.22, Math.min(0.22, this.scopePosition + scopeDirection * delta * 0.55));
       this.controlInput += (pendulumDirection - this.controlInput) * Math.min(1, delta * 8);
-      elements.scope.textContent = `${Math.round(this.scopePosition * 180 / Math.PI)}°`;
+      const horizontal = Number(this.pressedKeys.has("arrowright")) - Number(this.pressedKeys.has("arrowleft"));
+      const vertical = Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
+      const node = this.opticalNodes[this.selectedOpticalNodeIndex];
+      node.x = Math.max(0.04, Math.min(0.96, node.x + horizontal * delta * 0.42));
+      node.y = Math.max(0.08, Math.min(0.92, node.y + vertical * delta * 0.42));
     }
 
     get targetAngle() {
-      return SPECTROSCOPE_NODES[this.selectedNodeIndex] + this.scopePosition;
+      return SPECTROSCOPE_NODES[this.selectedNodeIndex];
     }
 
-    selectNodeAt(x, y) {
+    getOpticalAlignment() {
+      const { width, height } = this.renderer;
+      const pivotX = width / 2;
+      const pivotY = Math.max(36, height * 0.09);
+      const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const source = {
+        x: pivotX + Math.sin(this.angle) * length,
+        y: pivotY + Math.cos(this.angle) * length
+      };
+      const direction = this.angle + Math.PI / 2;
+      const directionX = Math.cos(direction);
+      const directionY = Math.sin(direction);
+      const nodeA = { x: this.opticalNodes[0].x * width, y: this.opticalNodes[0].y * height };
+      const nodeB = { x: this.opticalNodes[1].x * width, y: this.opticalNodes[1].y * height };
+      const deltaX = nodeA.x - source.x;
+      const deltaY = nodeA.y - source.y;
+      const projectionDistance = deltaX * directionX + deltaY * directionY;
+      const missDistance = Math.abs(deltaX * directionY - deltaY * directionX);
+      const projection = {
+        x: source.x + directionX * Math.max(0, projectionDistance),
+        y: source.y + directionY * Math.max(0, projectionDistance)
+      };
+      const incomingAligned = projectionDistance > 0
+        && projectionDistance <= Math.hypot(width, height)
+        && missDistance <= 22;
+      const targetAngle = this.targetAngle;
+      const target = {
+        x: pivotX + Math.sin(targetAngle) * length,
+        y: pivotY + Math.cos(targetAngle) * length
+      };
+      const relayX = nodeB.x - nodeA.x;
+      const relayY = nodeB.y - nodeA.y;
+      const outputX = target.x - nodeB.x;
+      const outputY = target.y - nodeB.y;
+      const relayLength = Math.hypot(relayX, relayY);
+      const outputLength = Math.hypot(outputX, outputY);
+      const dot = relayX * outputX + relayY * outputY;
+      const angleError = Math.abs(Math.atan2(relayX * outputY - relayY * outputX, dot));
+      const outputAligned = relayLength > 20 && outputLength > 20 && dot > 0 && angleError <= 0.2;
+
+      return {
+        source,
+        projection,
+        projectionDistance,
+        nodeA,
+        nodeB,
+        target,
+        incomingAligned,
+        outputAligned
+      };
+    }
+
+    selectOpticalNodeAt(x, y) {
+      const { width, height } = this.renderer;
+      let closestIndex = -1;
+      let closestDistance = 24;
+      this.opticalNodes.forEach((node, index) => {
+        const distance = Math.hypot(x - node.x * width, y - node.y * height);
+        if (distance < closestDistance) {
+          closestIndex = index;
+          closestDistance = distance;
+        }
+      });
+      if (closestIndex < 0) return false;
+      this.selectedOpticalNodeIndex = closestIndex;
+      elements.activeOpticalNode.textContent = closestIndex === 0 ? "A" : "B";
+      return true;
+    }
+
+    selectLockAt(x, y) {
       const { width, height } = this.renderer;
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
       const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
       let closestIndex = -1;
-      let closestDistance = 24;
+      let closestDistance = 22;
 
       for (let index = 0; index < SPECTROSCOPE_NODES.length; index += 1) {
-        const angle = SPECTROSCOPE_NODES[index] + this.scopePosition;
+        const angle = SPECTROSCOPE_NODES[index];
         const nodeX = pivotX + Math.sin(angle) * length;
         const nodeY = pivotY + Math.cos(angle) * length;
         const distance = Math.hypot(x - nodeX, y - nodeY);
@@ -951,6 +1132,25 @@
       if (!this.running || this.elapsed - this.lastCapture < 0.3) return;
       this.lastCapture = this.elapsed;
 
+      const alignment = this.getOpticalAlignment();
+      const miss = (message, status) => {
+        this.streak = 0;
+        this.sound.play(196, 0.2);
+        this.updateScore();
+        this.setStatus(status);
+        this.showFeedback(message, true);
+      };
+
+      if (!alignment.incomingAligned) {
+        miss("ALIGN NODE A WITH THE PENDULUM BEAM", "NODE A IS OUT OF ALIGNMENT");
+        return;
+      }
+
+      if (!alignment.outputAligned) {
+        miss("ALIGN NODE B WITH THE SELECTED LOCK", "NODE B IS OUT OF ALIGNMENT");
+        return;
+      }
+
       if (Math.abs(this.angle - this.targetAngle) <= this.captureWindow) {
         this.notes += 1;
         this.streak += 1;
@@ -977,11 +1177,7 @@
         this.setStatus("RESONANCE CAPTURED");
         this.showFeedback(`NOTE ${String(this.notes).padStart(2, "0")} CAPTURED`);
       } else {
-        this.streak = 0;
-        this.sound.play(196, 0.2);
-        this.updateScore();
-        this.setStatus("LISTEN FOR THE NEXT PASS");
-        this.showFeedback("MISSED THE RESONANCE", true);
+        miss("MISSED THE RESONANCE", "LISTEN FOR THE NEXT PASS");
       }
     }
 
@@ -1040,7 +1236,20 @@
         elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
         elements.swing.textContent = String(this.swingCount).padStart(2, "0");
       }
-      this.renderer.draw(timestamp, this.angle, this.running, this.scopePosition, this.selectedNodeIndex, timestamp < this.lightUntil, this.pendulumLength);
+      const alignment = this.getOpticalAlignment();
+      elements.incomingAlignment.textContent = alignment.incomingAligned ? "OK" : "SEEK";
+      elements.redirectedAlignment.textContent = alignment.outputAligned ? "OK" : "SEEK";
+      this.renderer.draw(
+        timestamp,
+        this.angle,
+        this.running,
+        this.selectedNodeIndex,
+        timestamp < this.lightUntil,
+        this.pendulumLength,
+        this.opticalNodes,
+        this.selectedOpticalNodeIndex,
+        alignment
+      );
       window.requestAnimationFrame(this.animate);
     }
   }
@@ -1062,8 +1271,8 @@
     elements.noteProgress.setAttribute("aria-label", "Zero of three notes found");
     elements.swing.textContent = "—";
     elements.overlay.classList.add("is-hidden");
-    game.start(level);
     navigateTo("game-screen");
+    game.start(level);
     canvas.focus({ preventScroll: true });
   }
 
@@ -1103,12 +1312,38 @@
     canvas.focus({ preventScroll: true });
   });
   document.querySelector("#pause-menu-button").addEventListener("click", () => navigateTo("main-menu"));
-  canvas.addEventListener("click", (event) => {
+  let draggedOpticalNodeIndex = -1;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!game.running) return;
     const bounds = canvas.getBoundingClientRect();
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
-    game.selectNodeAt(x, y);
-    game.activateLight();
+    canvas.focus({ preventScroll: true });
+    if (game.selectOpticalNodeAt(x, y)) {
+      draggedOpticalNodeIndex = game.selectedOpticalNodeIndex;
+      canvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+    if (game.selectLockAt(x, y)) {
+      event.preventDefault();
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (draggedOpticalNodeIndex < 0) return;
+    const bounds = canvas.getBoundingClientRect();
+    const node = game.opticalNodes[draggedOpticalNodeIndex];
+    node.x = Math.max(0.04, Math.min(0.96, (event.clientX - bounds.left) / bounds.width));
+    node.y = Math.max(0.08, Math.min(0.92, (event.clientY - bounds.top) / bounds.height));
+  });
+  const endOpticalNodeDrag = (event) => {
+    draggedOpticalNodeIndex = -1;
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+  };
+  canvas.addEventListener("pointerup", endOpticalNodeDrag);
+  canvas.addEventListener("pointercancel", endOpticalNodeDrag);
+  canvas.addEventListener("lostpointercapture", () => {
+    draggedOpticalNodeIndex = -1;
   });
   window.addEventListener("keydown", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1136,7 +1371,7 @@
     }
     if (isControl) return;
     const key = event.key.toLowerCase();
-    if (["a", "d", "w", "s"].includes(key)) {
+    if (["a", "d", "w", "s", "arrowleft", "arrowright"].includes(key)) {
       event.preventDefault();
       game.pressedKeys.add(key);
       return;

@@ -45,7 +45,7 @@
           <div class="intro-copy">
             <p class="eyebrow"><span class="eyebrow-line"></span> AN INSTRUMENT OF IMPOSSIBLE TUNES</p>
             <h1 id="game-title" class="menu-title">Pendulum-Chime<br><em>Spectroscope</em></h1>
-            <p class="intro-description">An old observatory. A clockwork pendulum. Three lost notes waiting to be found in the hush between each swing.</p>
+            <p class="intro-description">An old observatory. A clockwork pendulum. Two optical nodes to align, and three lost notes waiting to be found.</p>
             <div class="menu-actions">
               <button class="button button-primary" id="start-button" type="button">
                 <span>Start Game</span>
@@ -69,27 +69,27 @@
         <div class="screen-heading">
           <p class="eyebrow"><span class="eyebrow-line"></span> CHOOSE YOUR CALIBRATION</p>
           <h1 id="level-title">Select a <em>level</em></h1>
-          <p class="screen-description">Each clockwork trial changes the pendulum's pace and the precision needed to capture its notes.</p>
+          <p class="screen-description">Each clockwork trial changes the pendulum's pace and the precision needed to route light through the spectroscope.</p>
         </div>
         <div class="level-grid">
           <button class="level-card is-selected" type="button" data-level="apprentice" aria-pressed="true">
             <span class="level-number">01 <span>· OPEN</span></span>
             <span class="level-card-title">The Apprentice</span>
-            <span class="level-card-copy">A gentle swing and a generous resonance window. Find your rhythm.</span>
+            <span class="level-card-copy">A gentle swing and a generous resonance window. Align both optical nodes to find your rhythm.</span>
             <span class="level-card-meta">WIDE WINDOW <span>✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
           <button class="level-card" type="button" data-level="artisan" aria-pressed="false">
             <span class="level-number">02 <span>· OPEN</span></span>
             <span class="level-card-title">The Artisan</span>
-            <span class="level-card-copy">A quicker pendulum asks for a steadier hand and sharper timing.</span>
+            <span class="level-card-copy">A quicker pendulum and a narrower resonance window ask for a steadier hand.</span>
             <span class="level-card-meta">STEADY HAND <span>✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
           <button class="level-card" type="button" data-level="master" aria-pressed="false">
             <span class="level-number">03 <span>· OPEN</span></span>
             <span class="level-card-title">The Horologist</span>
-            <span class="level-card-copy">A swift swing. Only a perfectly timed chime will restore the melody.</span>
+            <span class="level-card-copy">A swift swing and a fine optical alignment: guide each ray to its lock.</span>
             <span class="level-card-meta">FINE PRECISION <span>✦✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
@@ -105,8 +105,8 @@
         </div>
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
-          <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum and <kbd>W</kbd>/<kbd>S</kbd> to reposition the spectroscope.</p></div><span class="instruction-mark">◈</span></li>
-          <li><span class="instruction-number">03</span><div><h2>Illuminate a node</h2><p>Press <kbd>SPACE</kbd> to activate the light source, or click a node on the pendulum's arc to select and activate it.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum. Drag optical nodes A and B, or select one and use <kbd>W</kbd>/<kbd>S</kbd> and <kbd>←</kbd>/<kbd>→</kbd> to position it.</p></div><span class="instruction-mark">◈</span></li>
+          <li><span class="instruction-number">03</span><div><h2>Route the light</h2><p>Guide the pendulum beam into node A, align node B with the chosen lock, then press <kbd>SPACE</kbd>. Click a lock on the pendulum arc to select it.</p></div><span class="instruction-mark">◎</span></li>
           <li><span class="instruction-number">04</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
@@ -148,7 +148,7 @@
           </div>
 
           <div class="stage-frame">
-            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum in a clockmaker's attic workshop. Use A and D to rotate the pendulum, W and S to position the spectroscope, Space to activate the light, and click a node to select and activate it."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum and two-node spectroscope in a clockmaker's attic. Use A and D to rotate the pendulum, drag optical nodes A and B or use W, S, and the arrow keys to position them, click a lock to select it, and press Space to activate the light."></canvas>
             <div class="stage-corner corner-tl" aria-hidden="true"></div>
             <div class="stage-corner corner-tr" aria-hidden="true"></div>
             <div class="stage-corner corner-bl" aria-hidden="true"></div>
@@ -168,16 +168,16 @@
                 <button id="pause-menu-button" class="stage-start" type="button">RETURN TO MENU <span>↗</span></button>
               </div>
             </div>
-            <div class="stage-hint is-visible" id="stage-hint">CLICK A NODE OR PRESS <kbd>SPACE</kbd> TO ACTIVATE LIGHT</div>
-            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">NODE</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ANGLE</span><span id="rotation-readout">0°</span><span class="readout-label">VEL</span><span id="velocity-readout">0°/s</span><span class="readout-label">LEN</span><span id="length-readout">3.5m</span><span class="readout-label">SCOPE</span><span id="scope-readout">0°</span></div>
+            <div class="stage-hint is-visible" id="stage-hint">ALIGN NODE A, NODE B, AND A LOCK · PRESS <kbd>SPACE</kbd></div>
+            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">LOCK</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ANGLE</span><span id="rotation-readout">0°</span><span class="readout-label">VEL</span><span id="velocity-readout">0°/s</span><span class="readout-label">LEN</span><span id="length-readout">3.5m</span><span class="readout-label">NODE</span><span id="active-optical-node-readout">A</span><span class="readout-label">IN</span><span id="incoming-alignment-readout">—</span><span class="readout-label">OUT</span><span id="redirected-alignment-readout">—</span></div>
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
           </div>
 
           <div class="controls-hud" aria-label="Available game controls">
             <span><kbd>A</kbd><kbd>D</kbd> ROTATE PENDULUM</span>
-            <span><kbd>W</kbd><kbd>S</kbd> POSITION SCOPE</span>
-            <span><kbd>SPACE</kbd> ACTIVATE LIGHT</span>
-            <span>CLICK NODE TO SELECT + ACTIVATE</span>
+            <span><kbd>W</kbd><kbd>S</kbd><kbd>←</kbd><kbd>→</kbd> MOVE SELECTED NODE</span>
+            <span><kbd>SPACE</kbd> SEND LIGHT</span>
+            <span>DRAG A/B · CLICK LOCK TO SELECT</span>
             <span><kbd>R</kbd> RESTART</span>
             <span><kbd>ESC</kbd> PAUSE</span>
           </div>
