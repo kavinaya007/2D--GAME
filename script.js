@@ -4,11 +4,7 @@
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
   const elements = {
-    startButtons: [
-      document.querySelector("#start-button"),
-      document.querySelector("#stage-start-button"),
-      document.querySelector("#guide-start-button")
-    ],
+    screens: [...document.querySelectorAll(".screen")],
     overlay: document.querySelector("#stage-overlay"),
     hint: document.querySelector("#stage-hint"),
     status: document.querySelector("#status-text"),
@@ -17,17 +13,60 @@
     streak: document.querySelector("#streak-readout"),
     sound: document.querySelector("#sound-toggle"),
     soundLabel: document.querySelector("#sound-label"),
-    guide: document.querySelector("#guide-dialog"),
-    closeGuide: document.querySelector("#dialog-close"),
+    settingsSound: document.querySelector("#settings-sound-toggle"),
+    motion: document.querySelector("#motion-toggle"),
     feedback: document.querySelector("#feedback"),
     noteSlots: [...document.querySelectorAll(".note-slot")],
-    noteProgress: document.querySelector("#note-slots")
+    noteProgress: document.querySelector("#note-slots"),
+    currentLevel: document.querySelector("#current-level-name")
   };
 
   const TAU = Math.PI * 2;
   const MAX_SWING = 0.67;
-  const CAPTURE_WINDOW = 0.12;
   const NOTES = [523.25, 659.25, 783.99];
+  const LEVELS = {
+    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, swingSpeed: 1.15 },
+    artisan: { name: "THE ARTISAN", captureWindow: 0.12, swingSpeed: 1.35 },
+    master: { name: "THE HOROLOGER", captureWindow: 0.075, swingSpeed: 1.55 }
+  };
+  let selectedLevel = LEVELS.apprentice;
+  let game;
+
+  function updateSoundControls(enabled, unavailable = false) {
+    elements.sound.setAttribute("aria-pressed", String(enabled));
+    elements.sound.setAttribute("aria-label", unavailable ? "Sound is not supported" : enabled ? "Turn sound off" : "Turn sound on");
+    elements.soundLabel.textContent = unavailable ? "SOUND UNAVAILABLE" : enabled ? "SOUND ON" : "SOUND OFF";
+    elements.settingsSound.setAttribute("aria-pressed", String(enabled));
+    elements.settingsSound.querySelector(".setting-toggle-label").textContent = enabled ? "ON" : "OFF";
+  }
+
+  function navigateTo(screenId) {
+    const nextScreen = document.getElementById(screenId);
+    if (!nextScreen) return;
+    const currentScreen = document.querySelector(".screen.is-active");
+    if (currentScreen === nextScreen) return;
+
+    if (currentScreen) {
+      if (currentScreen.id === "game-screen") game.running = false;
+      currentScreen.classList.remove("is-active");
+      currentScreen.classList.add("is-exiting");
+      currentScreen.setAttribute("aria-hidden", "true");
+      currentScreen.inert = true;
+      window.setTimeout(() => currentScreen.classList.remove("is-exiting"), 220);
+    }
+
+    nextScreen.classList.remove("is-exiting");
+    nextScreen.classList.add("is-active");
+    nextScreen.setAttribute("aria-hidden", "false");
+    nextScreen.inert = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  elements.screens.forEach((screen) => {
+    const active = screen.classList.contains("is-active");
+    screen.setAttribute("aria-hidden", String(!active));
+    screen.inert = !active;
+  });
 
   class SoundEngine {
     constructor() {
@@ -37,17 +76,13 @@
 
     toggle() {
       this.enabled = !this.enabled;
-      elements.sound.setAttribute("aria-pressed", String(this.enabled));
-      elements.sound.setAttribute("aria-label", this.enabled ? "Turn sound off" : "Turn sound on");
-      elements.soundLabel.textContent = this.enabled ? "SOUND ON" : "SOUND OFF";
+      updateSoundControls(this.enabled);
 
       if (this.enabled) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) {
           this.enabled = false;
-          elements.sound.setAttribute("aria-pressed", "false");
-          elements.sound.setAttribute("aria-label", "Sound is not supported");
-          elements.soundLabel.textContent = "SOUND UNAVAILABLE";
+          updateSoundControls(false, true);
           return;
         }
         this.audioContext = this.audioContext || new AudioContextClass();
@@ -81,6 +116,7 @@
       this.height = 0;
       this.pixelRatio = 1;
       this.particles = [];
+      this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
       this.resize();
@@ -105,10 +141,11 @@
 
     draw(time, angle, running) {
       const { width, height, context: ctx } = this;
-      this.drawRoom(time);
-      this.drawParticles(time);
+      const animationTime = this.reduceMotion ? 0 : time;
+      this.drawRoom(animationTime);
+      this.drawParticles(animationTime);
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
-      this.drawPendulum(time, angle, running);
+      this.drawPendulum(animationTime, angle, running);
     }
 
     drawRoom(time) {
@@ -598,6 +635,8 @@
       this.running = false;
       this.elapsed = 0;
       this.angle = 0;
+      this.swingSpeed = LEVELS.apprentice.swingSpeed;
+      this.captureWindow = LEVELS.apprentice.captureWindow;
       this.notes = 0;
       this.streak = 0;
       this.bestStreak = 0;
@@ -608,10 +647,12 @@
       this.animate(0);
     }
 
-    start() {
+    start(level) {
       this.running = true;
       this.elapsed = 0;
       this.angle = MAX_SWING;
+      this.swingSpeed = level.swingSpeed;
+      this.captureWindow = level.captureWindow;
       this.notes = 0;
       this.streak = 0;
       this.lastCapture = -Infinity;
@@ -627,7 +668,7 @@
       if (!this.running || this.elapsed - this.lastCapture < 0.3) return;
       this.lastCapture = this.elapsed;
 
-      if (Math.abs(this.angle) <= CAPTURE_WINDOW) {
+      if (Math.abs(this.angle) <= this.captureWindow) {
         this.notes += 1;
         this.streak += 1;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -645,8 +686,7 @@
           elements.overlay.classList.remove("is-hidden");
           elements.overlay.querySelector(".overlay-kicker").textContent = "FIELD STUDY COMPLETE";
           elements.overlay.querySelector(".overlay-copy").textContent = "Three resonant notes. The observatory remembers.";
-          elements.startButtons[0].querySelector("span").textContent = "Play Again";
-          elements.startButtons[1].innerHTML = "REPLAY THE FIELD STUDY <span>↗</span>";
+          document.querySelector("#stage-start-button").innerHTML = "REPLAY THIS LEVEL <span>↗</span>";
           return;
         }
 
@@ -689,8 +729,8 @@
       this.lastFrame = timestamp;
       if (this.running) {
         this.elapsed += delta;
-        this.angle = MAX_SWING * Math.cos(this.elapsed * 1.35);
-        const halfSwing = Math.floor((this.elapsed * 1.35 + Math.PI / 2) / Math.PI);
+        this.angle = MAX_SWING * Math.cos(this.elapsed * this.swingSpeed);
+        const halfSwing = Math.floor((this.elapsed * this.swingSpeed + Math.PI / 2) / Math.PI);
         elements.swing.textContent = String(Math.max(0, halfSwing + 1)).padStart(2, "0");
       }
       this.renderer.draw(timestamp, this.angle, this.running);
@@ -700,36 +740,66 @@
 
   const sound = new SoundEngine();
   const renderer = new ObservatoryRenderer(canvas, context);
-  const game = new PendulumGame(renderer, sound);
+  elements.motion.setAttribute("aria-pressed", String(renderer.reduceMotion));
+  elements.motion.querySelector(".setting-toggle-label").textContent = renderer.reduceMotion ? "ON" : "OFF";
+  document.body.classList.toggle("reduce-motion", renderer.reduceMotion);
+  game = new PendulumGame(renderer, sound);
 
-  elements.startButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      if (elements.guide.open) elements.guide.close();
-      elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
-      elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";
-      elements.startButtons[0].querySelector("span").textContent = "Start Adventure";
-      elements.startButtons[1].innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
-      elements.noteSlots.forEach((slot) => slot.classList.remove("is-lit"));
-      elements.noteProgress.setAttribute("aria-label", "Zero of three notes found");
-      game.start();
+  function startGame(level) {
+    selectedLevel = level;
+    elements.currentLevel.textContent = level.name;
+    elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
+    elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";
+    document.querySelector("#stage-start-button").innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
+    elements.noteSlots.forEach((slot) => slot.classList.remove("is-lit"));
+    elements.noteProgress.setAttribute("aria-label", "Zero of three notes found");
+    elements.swing.textContent = "—";
+    elements.overlay.classList.add("is-hidden");
+    game.start(level);
+    navigateTo("game-screen");
+  }
+
+  document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
+  document.querySelector("#stage-start-button").addEventListener("click", () => startGame(selectedLevel));
+  document.querySelector("#instructions-play").addEventListener("click", () => startGame(selectedLevel));
+  document.querySelectorAll(".level-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const level = LEVELS[card.dataset.level];
+      if (!level) return;
+      document.querySelectorAll(".level-card").forEach((option) => {
+        option.classList.toggle("is-selected", option === card);
+        option.setAttribute("aria-pressed", String(option === card));
+      });
+      startGame(level);
     });
   });
-
+  document.querySelectorAll("[data-screen]").forEach((button) => {
+    button.addEventListener("click", () => navigateTo(button.dataset.screen));
+  });
+  document.querySelector("#game-menu-button").addEventListener("click", () => navigateTo("main-menu"));
+  document.querySelector(".brand").addEventListener("click", (event) => {
+    event.preventDefault();
+    navigateTo("main-menu");
+  });
   elements.sound.addEventListener("click", () => sound.toggle());
-  document.querySelector("#how-button").addEventListener("click", () => elements.guide.showModal());
-  document.querySelector("#help-link").addEventListener("click", () => elements.guide.showModal());
-  elements.closeGuide.addEventListener("click", () => elements.guide.close());
-  elements.guide.addEventListener("click", (event) => {
-    if (event.target === elements.guide) elements.guide.close();
+  elements.settingsSound.addEventListener("click", () => sound.toggle());
+  elements.motion.addEventListener("click", (event) => {
+    const enabled = event.currentTarget.getAttribute("aria-pressed") !== "true";
+    event.currentTarget.setAttribute("aria-pressed", String(enabled));
+    event.currentTarget.querySelector(".setting-toggle-label").textContent = enabled ? "ON" : "OFF";
+    document.body.classList.toggle("reduce-motion", enabled);
+    renderer.reduceMotion = enabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   canvas.addEventListener("click", () => game.capture());
   window.addEventListener("keydown", (event) => {
     const targetTag = event.target instanceof HTMLElement ? event.target.tagName : "";
     const isControl = ["BUTTON", "A", "INPUT", "TEXTAREA", "SELECT"].includes(targetTag);
-    if (event.code === "Space" && !elements.guide.open && !isControl) {
+    if (event.code === "Space" && document.querySelector("#game-screen").classList.contains("is-active") && !isControl) {
       event.preventDefault();
       game.capture();
     }
-    if (event.code === "Escape" && elements.guide.open) elements.guide.close();
+    if (event.code === "Escape" && !document.querySelector("#main-menu").classList.contains("is-active")) {
+      navigateTo("main-menu");
+    }
   });
 })();
