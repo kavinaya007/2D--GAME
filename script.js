@@ -105,22 +105,326 @@
 
     draw(time, angle, running) {
       const { width, height, context: ctx } = this;
-      const gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, "#0b1a25");
-      gradient.addColorStop(1, "#07121b");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, width, height);
-
-      const glow = ctx.createRadialGradient(width / 2, height * 0.52, 2, width / 2, height * 0.52, height * 0.72);
-      glow.addColorStop(0, "rgba(57, 76, 80, 0.24)");
-      glow.addColorStop(1, "rgba(9, 19, 28, 0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
+      this.drawRoom(time);
       this.drawParticles(time);
-      this.drawGrid();
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
       this.drawPendulum(time, angle, running);
+    }
+
+    drawRoom(time) {
+      const { width, height, context: ctx } = this;
+      const floorY = height * 0.84;
+      const wall = ctx.createLinearGradient(0, 0, 0, floorY);
+      wall.addColorStop(0, "#14222a");
+      wall.addColorStop(0.55, "#18242a");
+      wall.addColorStop(1, "#241f1a");
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, width, height);
+
+      const light = ctx.createRadialGradient(width * 0.5, height * 0.46, 4, width * 0.5, height * 0.46, height * 0.78);
+      light.addColorStop(0, "rgba(176, 127, 61, 0.12)");
+      light.addColorStop(0.55, "rgba(42, 63, 67, 0.12)");
+      light.addColorStop(1, "rgba(5, 11, 16, 0.3)");
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, width, height);
+
+      const boardHeight = Math.max(34, height * 0.12);
+      for (let y = boardHeight; y < floorY; y += boardHeight) {
+        ctx.fillStyle = "rgba(5, 10, 13, 0.17)";
+        ctx.fillRect(0, y, width, 2);
+        for (let x = (Math.floor(y / boardHeight) % 2) * 55; x < width; x += 190) {
+          ctx.fillStyle = "rgba(5, 10, 13, 0.2)";
+          ctx.fillRect(x, y, 2, boardHeight);
+        }
+      }
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(177, 127, 65, 0.13)";
+      ctx.lineWidth = 1;
+      for (let x = 20; x < width; x += 38) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, floorY);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#392b20";
+      ctx.fillRect(0, floorY, width, height - floorY);
+      const floor = ctx.createLinearGradient(0, floorY, 0, height);
+      floor.addColorStop(0, "rgba(184, 132, 69, 0.2)");
+      floor.addColorStop(1, "rgba(7, 12, 16, 0.65)");
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, floorY, width, height - floorY);
+      ctx.strokeStyle = "rgba(197, 149, 83, 0.16)";
+      ctx.lineWidth = 1;
+      for (let x = -width; x < width * 2; x += 85) {
+        ctx.beginPath();
+        ctx.moveTo(width / 2 + (x - width / 2) * 0.28, floorY);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let row = 1; row <= 3; row += 1) {
+        const y = floorY + ((height - floorY) * row) / 4;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      this.drawWindow(width * 0.105, height * 0.28, Math.min(width * 0.13, height * 0.33), height * 0.31, time);
+      this.drawWindow(width * 0.765, height * 0.27, Math.min(width * 0.13, height * 0.33), height * 0.31, time);
+      this.drawClock(width * 0.34, height * 0.27, Math.min(37, height * 0.085), time, 0.4);
+      this.drawClock(width * 0.68, height * 0.29, Math.min(31, height * 0.072), time, -0.25);
+      this.drawGear(width * 0.28, height * 0.65, Math.min(28, height * 0.065), 12, time * 0.00045);
+      this.drawGear(width * 0.73, height * 0.68, Math.min(35, height * 0.08), 14, -time * 0.00035);
+      this.drawLantern(width * 0.055, height * 0.19, time);
+      this.drawLantern(width * 0.945, height * 0.2, time + 1.7);
+      this.drawChain(width * 0.48, 0, height * 0.13);
+      this.drawChain(width * 0.54, 0, height * 0.1);
+      this.drawPipes(time);
+      this.drawWorkbench(floorY);
+
+      const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.72);
+      vignette.addColorStop(0, "rgba(2, 8, 13, 0)");
+      vignette.addColorStop(1, "rgba(2, 8, 13, 0.52)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    drawWindow(x, y, width, height, time) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.shadowColor = "rgba(109, 177, 195, 0.35)";
+      ctx.shadowBlur = 22;
+      const sky = ctx.createLinearGradient(x, y, x + width, y + height);
+      sky.addColorStop(0, "#273f4a");
+      sky.addColorStop(0.55, "#172f3d");
+      sky.addColorStop(1, "#101c29");
+      ctx.fillStyle = sky;
+      ctx.fillRect(x, y, width, height);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(214, 205, 166, 0.74)";
+      ctx.beginPath();
+      ctx.arc(x + width * 0.69, y + height * 0.25, Math.max(5, width * 0.09), 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(157, 191, 184, 0.22)";
+      ctx.beginPath();
+      ctx.moveTo(x, y + height * 0.77);
+      ctx.lineTo(x + width * 0.3, y + height * 0.51);
+      ctx.lineTo(x + width * 0.53, y + height * 0.78);
+      ctx.lineTo(x + width * 0.78, y + height * 0.58);
+      ctx.lineTo(x + width, y + height * 0.76);
+      ctx.lineTo(x + width, y + height);
+      ctx.lineTo(x, y + height);
+      ctx.fill();
+      for (let i = 0; i < 5; i += 1) {
+        const starX = x + ((i * 37 + 17) % 83) / 100 * width;
+        const starY = y + ((i * 23 + 13) % 61) / 100 * height;
+        ctx.globalAlpha = 0.35 + (Math.sin(time * 0.001 + i) + 1) * 0.2;
+        ctx.fillStyle = "#eddda9";
+        ctx.fillRect(starX, starY, 1.5, 1.5);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#735737";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(x, y, width, height);
+      ctx.strokeStyle = "rgba(205, 166, 99, 0.72)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 4, y + 4, width - 8, height - 8);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x + width / 2, y + 2);
+      ctx.lineTo(x + width / 2, y + height - 2);
+      ctx.moveTo(x + 2, y + height * 0.56);
+      ctx.lineTo(x + width - 2, y + height * 0.56);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawClock(x, y, radius, time, phase) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.strokeStyle = "rgba(180, 131, 65, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, y - radius - 5);
+      ctx.stroke();
+      const face = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.35, 2, x, y, radius);
+      face.addColorStop(0, "#b89961");
+      face.addColorStop(0.18, "#5a472f");
+      face.addColorStop(1, "#1a2021");
+      ctx.shadowColor = "rgba(216, 162, 77, 0.22)";
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = face;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, TAU);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#c29a59";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(236, 212, 158, 0.75)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 12; i += 1) {
+        const a = i / 12 * TAU;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.sin(a) * radius * 0.76, y - Math.cos(a) * radius * 0.76);
+        ctx.lineTo(x + Math.sin(a) * radius * 0.88, y - Math.cos(a) * radius * 0.88);
+        ctx.stroke();
+      }
+      const hand = time * 0.0004 + phase;
+      ctx.strokeStyle = "#e4c47d";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.sin(hand) * radius * 0.52, y - Math.cos(hand) * radius * 0.52);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.sin(hand * 0.22) * radius * 0.72, y - Math.cos(hand * 0.22) * radius * 0.72);
+      ctx.stroke();
+      ctx.fillStyle = "#edd28e";
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawGear(x, y, radius, teeth, rotation) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.shadowColor = "rgba(205, 145, 55, 0.2)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#76542c";
+      ctx.strokeStyle = "#c0924d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 4; i += 1) {
+        const angle = i / (teeth * 4) * TAU;
+        const r = i % 4 < 2 ? radius : radius * 0.78;
+        const px = Math.cos(angle) * r;
+        const py = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(232, 192, 117, 0.62)";
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.57, 0, TAU);
+      ctx.stroke();
+      for (let i = 0; i < 8; i += 1) {
+        const a = i / 8 * TAU;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * radius * 0.19, Math.sin(a) * radius * 0.19);
+        ctx.lineTo(Math.cos(a) * radius * 0.53, Math.sin(a) * radius * 0.53);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#d1a65f";
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.16, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawLantern(x, y, time) {
+      const ctx = this.context;
+      const flicker = 0.88 + Math.sin(time * 0.008) * 0.08;
+      ctx.save();
+      ctx.strokeStyle = "rgba(193, 145, 74, 0.68)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, y - 10);
+      ctx.stroke();
+      const glow = ctx.createRadialGradient(x, y, 2, x, y, 42);
+      glow.addColorStop(0, `rgba(255, 190, 83, ${0.22 * flicker})`);
+      glow.addColorStop(1, "rgba(255, 160, 50, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 42, y - 42, 84, 84);
+      ctx.fillStyle = "#513a24";
+      ctx.strokeStyle = "#d0a45b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 8, y - 11, 16, 23, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = `rgba(255, 211, 126, ${flicker})`;
+      ctx.shadowColor = "#ffb94e";
+      ctx.shadowBlur = 13;
+      ctx.fillRect(x - 3, y - 6, 6, 13);
+      ctx.restore();
+    }
+
+    drawChain(x, y, length) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.strokeStyle = "rgba(178, 137, 75, 0.48)";
+      ctx.lineWidth = 1;
+      for (let cy = 0; cy < length; cy += 7) {
+        ctx.beginPath();
+        ctx.ellipse(x, y + cy, 2, 4, 0, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawPipes(time) {
+      const { width, height, context: ctx } = this;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#342f28";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.73);
+      ctx.lineTo(width * 0.08, height * 0.73);
+      ctx.lineTo(width * 0.08, height * 0.62);
+      ctx.moveTo(width, height * 0.72);
+      ctx.lineTo(width * 0.92, height * 0.72);
+      ctx.lineTo(width * 0.92, height * 0.6);
+      ctx.stroke();
+      ctx.strokeStyle = "#9c7948";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      this.drawGear(width * 0.08, height * 0.73, 7, 8, -time * 0.0005);
+      this.drawGear(width * 0.92, height * 0.72, 7, 8, time * 0.0005);
+      ctx.restore();
+    }
+
+    drawWorkbench(floorY) {
+      const { width, height, context: ctx } = this;
+      const y = floorY + height * 0.035;
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+      ctx.shadowBlur = 12;
+      const wood = ctx.createLinearGradient(0, y, 0, y + 13);
+      wood.addColorStop(0, "#9a7040");
+      wood.addColorStop(0.35, "#63452c");
+      wood.addColorStop(1, "#35281d");
+      ctx.fillStyle = wood;
+      ctx.fillRect(0, y, width, 13);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#493522";
+      ctx.fillRect(width * 0.13, y + 13, 10, height * 0.14);
+      ctx.fillRect(width * 0.86, y + 13, 10, height * 0.14);
+      ctx.strokeStyle = "rgba(226, 182, 111, 0.32)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y + 3);
+      ctx.lineTo(width, y + 3);
+      ctx.stroke();
+      for (let i = 0; i < 5; i += 1) {
+        const x = width * (0.25 + i * 0.11);
+        ctx.fillStyle = "rgba(226, 190, 124, 0.45)";
+        ctx.beginPath();
+        ctx.arc(x, y + 6, 1.3, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     drawParticles(time) {
@@ -131,28 +435,11 @@
         ctx.arc(particle.x, particle.y, particle.radius, 0, TAU);
         ctx.fillStyle = `rgba(218, 196, 146, ${shimmer})`;
         ctx.fill();
+        if (particle.radius > 1 && Math.sin(time * 0.001 + particle.phase) > 0.97) {
+          ctx.fillStyle = `rgba(255, 193, 91, ${shimmer})`;
+          ctx.fillRect(particle.x - 1, particle.y - 1, 2, 2);
+        }
       }
-    }
-
-    drawGrid() {
-      const { width, height, context: ctx } = this;
-      ctx.save();
-      ctx.strokeStyle = "rgba(150, 162, 152, 0.045)";
-      ctx.lineWidth = 1;
-      const gridSize = 34;
-      for (let x = (width % gridSize) / 2; x < width; x += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-      }
-      for (let y = (height % gridSize) / 2; y < height; y += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
 
     drawChamber(centerX, centerY, radius) {
