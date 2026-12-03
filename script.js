@@ -43,7 +43,15 @@
     comparisonRows: document.querySelector("#comparison-rows"),
     elementOptions: document.querySelector("#element-options"),
     availableElementCount: document.querySelector("#available-element-count"),
-    fictionalNote: document.querySelector("#fictional-note")
+    fictionalNote: document.querySelector("#fictional-note"),
+    lockButton: document.querySelector("#element-lock-button"),
+    lockGlyph: document.querySelector("#element-lock-glyph"),
+    lockTitle: document.querySelector("#element-lock-title"),
+    lockDescription: document.querySelector("#element-lock-description"),
+    lockState: document.querySelector("#element-lock-state"),
+    lockObjective: document.querySelector("#lock-objective"),
+    lockDifficulty: document.querySelector("#lock-difficulty"),
+    nextLevelButton: document.querySelector("#next-level-button")
   };
 
   const TAU = Math.PI * 2;
@@ -65,9 +73,34 @@
   const PRISM_DISPERSION_SCALE = 25;
   const PRISM_STEERING_LIMIT = 0.4;
   const LEVELS = {
-    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018, spectrumElements: ["hydrogen", "sodium"] },
-    artisan: { name: "THE ARTISAN", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.8, damping: 0.021, spectrumElements: ["hydrogen", "sodium", "helium", "lithium"] },
-    master: { name: "THE HOROLOGER", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024, spectrumElements: ["hydrogen", "sodium", "helium", "lithium", "aetherium", "noctilucium"] }
+    apprentice: {
+      index: 1, name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
+      lock: { id: "balmer-lock", target: "hydrogen", objective: "Identify the Balmer-series absorption fingerprint.", difficulty: "Apprentice · broad match window", candidates: ["sodium", "hydrogen"] }
+    },
+    brassLedger: {
+      index: 2, name: "THE BRASS LEDGER", captureWindow: 0.15, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
+      lock: { id: "sodium-lock", target: "sodium", objective: "Resolve the closely spaced sodium D-line doublet.", difficulty: "Novice · doublet precision", candidates: ["helium", "sodium", "hydrogen"] }
+    },
+    heliumGallery: {
+      index: 3, name: "THE HELIUM GALLERY", captureWindow: 0.13, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
+      lock: { id: "helium-lock", target: "helium", objective: "Identify the neutral-helium line series.", difficulty: "Intermediate · eight-line pattern", candidates: ["lithium", "hydrogen", "helium", "sodium"] }
+    },
+    lithiumVault: {
+      index: 4, name: "THE LITHIUM VAULT", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
+      lock: { id: "lithium-lock", target: "lithium", objective: "Distinguish lithium's red and blue absorption lines.", difficulty: "Intermediate · wide spectral spread", candidates: ["aetherium", "helium", "lithium", "sodium"] }
+    },
+    aetheriumChamber: {
+      index: 5, name: "THE AETHERIUM CHAMBER", captureWindow: 0.10, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
+      lock: { id: "aetherium-lock", target: "aetherium", objective: "Recognize the first fictional element's archive signature.", difficulty: "Advanced · fictional reference", candidates: ["noctilucium", "lithium", "aetherium", "helium", "hydrogen"] }
+    },
+    noctiluciumVault: {
+      index: 6, name: "THE NOCTILUCIUM VAULT", captureWindow: 0.085, gravity: 9.81, pendulumLength: 2.4, damping: 0.023,
+      lock: { id: "noctilucium-lock", target: "noctilucium", objective: "Separate the noctilucium fingerprint from six references.", difficulty: "Expert · six spectral decoys", candidates: ["ferrumite", "sodium", "noctilucium", "aetherium", "lithium", "helium"] }
+    },
+    grandSpectroscope: {
+      index: 7, name: "THE GRAND SPECTROSCOPE", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024,
+      lock: { id: "ferrumite-lock", target: "ferrumite", objective: "Unlock the final fictional-element spectral seal.", difficulty: "Master · all seven references", candidates: ["ferrumite", "noctilucium", "aetherium", "lithium", "hydrogen", "helium", "sodium"] }
+    }
   };
   const ELEMENTS = {
     hydrogen: { name: "Hydrogen", symbol: "H", family: "Balmer series", wavelengths: [397.007, 410.174, 434.047, 486.135, 656.281] },
@@ -75,7 +108,8 @@
     helium: { name: "Helium", symbol: "He", family: "Neutral helium", wavelengths: [388.865, 402.619, 447.148, 471.314, 492.193, 501.568, 587.562, 667.815] },
     lithium: { name: "Lithium", symbol: "Li", family: "Neutral lithium", wavelengths: [413.257, 460.289, 610.354, 670.776] },
     aetherium: { name: "Aetherium", symbol: "Ae", family: "Fictional · archive series", wavelengths: [418.32, 532.74, 641.08], fictional: true },
-    noctilucium: { name: "Noctilucium", symbol: "Nl", family: "Fictional · archive series", wavelengths: [396.8, 455.2, 602.8, 688.1], fictional: true }
+    noctilucium: { name: "Noctilucium", symbol: "Nl", family: "Fictional · archive series", wavelengths: [396.8, 455.2, 602.8, 688.1], fictional: true },
+    ferrumite: { name: "Ferrumite", symbol: "Fx", family: "Fictional · archive series", wavelengths: [425.4, 542.7, 618.6, 682.2], fictional: true }
   };
   const WAVELENGTH_MIN = 380;
   const WAVELENGTH_MAX = 700;
@@ -238,13 +272,55 @@
     }
   }
 
+  class ElementalLock {
+    constructor(configuration, reference) {
+      this.id = configuration.id;
+      this.objective = configuration.objective;
+      this.difficulty = configuration.difficulty;
+      this.target = reference;
+      this.wavelengths = [...reference.wavelengths];
+      this.state = "sealed";
+    }
+
+    activate() {
+      if (this.state !== "sealed") return false;
+      this.state = "active";
+      return true;
+    }
+
+    check(candidate) {
+      if (this.state !== "active") return { isMatch: false, comparisons: [] };
+      const result = compareWavelengthLines(this.wavelengths, candidate.wavelengths);
+      if (result.isMatch) this.state = "unlocked";
+      return result;
+    }
+  }
+
   class AbsorptionSpectrumPuzzle {
     constructor(sound) {
       this.sound = sound;
-      this.elements = [];
-      this.sampleIndex = 0;
-      this.advanceTimer = 0;
+      this.currentLevel = null;
+      this.activeLock = null;
+      this.candidates = [];
+      this.unlockedLevel = 1;
+      this.completedLocks = 0;
       this.renderWavelengthAxis();
+      this.renderLevelAvailability();
+    }
+
+    renderLevelAvailability() {
+      document.querySelectorAll(".level-card").forEach((card) => {
+        const level = LEVELS[card.dataset.level];
+        if (!level) return;
+        const completed = level.index <= this.completedLocks;
+        const locked = level.index > this.unlockedLevel;
+        card.disabled = locked;
+        card.classList.toggle("is-locked", locked);
+        card.classList.toggle("is-completed", completed);
+        card.querySelector(".level-number span").textContent = completed ? "· OPENED" : locked ? "· SEALED" : "· READY";
+        card.querySelector(".level-card-cta").firstChild.textContent = completed ? "REPLAY LEVEL " : locked ? "LOCKED " : "BEGIN TRIAL ";
+        card.setAttribute("aria-label", `${level.name.replace("THE ", "")}, level ${level.index}${locked ? ", locked" : completed ? ", unlocked and completed" : ", ready to play"}`);
+      });
     }
 
     renderWavelengthAxis() {
@@ -262,31 +338,75 @@
     }
 
     start(level) {
-      window.clearTimeout(this.advanceTimer);
-      this.elements = level.spectrumElements.map((id) => ({ id, ...ELEMENTS[id] }));
-      this.sampleIndex = 0;
-      elements.spectrumDifficulty.textContent = level === LEVELS.apprentice
-        ? "FOUNDATION SPECIMENS"
-        : level === LEVELS.artisan ? "ADVANCED SPECIMENS" : "MASTER ARCHIVE · FICTIONAL LINES INCLUDED";
-      elements.availableElementCount.textContent = `${String(this.elements.length).padStart(2, "0")} REFERENCES`;
-      elements.fictionalNote.hidden = level !== LEVELS.master;
+      this.currentLevel = level;
+      this.activeLock = new ElementalLock(level.lock, ELEMENTS[level.lock.target]);
+      this.candidates = level.lock.candidates.map((id) => ELEMENTS[id]);
+      elements.spectrumDifficulty.textContent = level.lock.difficulty;
+      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / 07`;
+      elements.availableElementCount.textContent = `${String(this.candidates.length).padStart(2, "0")} REFERENCES`;
+      elements.fictionalNote.hidden = !this.activeLock.target.fictional;
+      elements.lockObjective.textContent = level.lock.objective;
+      elements.lockDifficulty.textContent = level.lock.difficulty;
+      elements.nextLevelButton.hidden = true;
       this.renderOptions();
-      this.renderSample();
+      this.renderSealedLock();
     }
 
     renderOptions() {
       const fragment = document.createDocumentFragment();
-      this.elements.forEach((element, index) => {
+      this.candidates.forEach((element, index) => {
         const button = document.createElement("button");
         button.className = "element-option";
         button.type = "button";
+        button.disabled = true;
         button.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-label", `Compare ${element.name}, ${element.family}, ${element.wavelengths.length} reference lines`);
         button.innerHTML = `<span class="element-symbol">${element.symbol}</span><span class="element-option-copy"><strong>${element.name}</strong><small>${element.family}</small></span><span class="element-option-lines">${String(element.wavelengths.length).padStart(2, "0")} LINES</span>`;
-        button.addEventListener("click", () => this.checkCandidate(index));
+        button.addEventListener("click", () => this.checkCandidate(element));
         fragment.append(button);
       });
       elements.elementOptions.replaceChildren(fragment);
+    }
+
+    renderSealedLock() {
+      elements.lockButton.className = "element-lock";
+      elements.lockButton.disabled = false;
+      elements.lockButton.setAttribute("aria-pressed", "false");
+      elements.lockButton.setAttribute("aria-label", `Activate level ${this.currentLevel.index} elemental lock`);
+      elements.lockGlyph.textContent = "◈";
+      elements.lockTitle.textContent = `ELEMENTAL LOCK ${String(this.currentLevel.index).padStart(2, "0")} · SEALED`;
+      elements.lockDescription.textContent = "Activate the lock to reveal its absorption fingerprint.";
+      elements.lockState.textContent = "DORMANT";
+      elements.sampleLineCount.textContent = "SEALED · ACTIVATE LOCK";
+      this.renderSpectrum(elements.sampleSpectrum, []);
+      elements.sampleWavelengths.replaceChildren();
+      elements.referenceLabel.textContent = "AWAITING ACTIVATION";
+      this.renderSpectrum(elements.referenceSpectrum, []);
+      elements.referenceWavelengths.replaceChildren();
+      elements.wavelengthComparison.hidden = true;
+      elements.spectrumResult.className = "comparison-result";
+      elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">◈</span><span>Activate the elemental lock to inspect its programmed absorption lines.</span>';
+    }
+
+    activateLock() {
+      if (!this.activeLock || !this.activeLock.activate()) return;
+      elements.lockButton.disabled = true;
+      elements.lockButton.classList.add("is-active");
+      elements.lockButton.setAttribute("aria-pressed", "true");
+      elements.lockButton.setAttribute("aria-label", `Level ${this.currentLevel.index} lock active`);
+      elements.lockTitle.textContent = `ELEMENTAL LOCK ${String(this.currentLevel.index).padStart(2, "0")} · ACTIVE`;
+      elements.lockDescription.textContent = this.activeLock.objective;
+      elements.lockState.textContent = "ACTIVE";
+      elements.sampleLineCount.textContent = `${String(this.activeLock.wavelengths.length).padStart(2, "0")} ABSORPTION LINES`;
+      this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths);
+      this.renderWavelengthList(elements.sampleWavelengths, this.activeLock.wavelengths);
+      elements.referenceLabel.textContent = "SELECT A REFERENCE";
+      this.renderSpectrum(elements.referenceSpectrum, []);
+      elements.referenceWavelengths.replaceChildren();
+      elements.wavelengthComparison.hidden = true;
+      elements.spectrumResult.className = "comparison-result";
+      elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">◎</span><span>Compare the measured line positions with the candidate elements.</span>';
+      elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = false; });
     }
 
     renderSpectrum(track, wavelengths, lineStates = []) {
@@ -318,36 +438,15 @@
       container.replaceChildren(fragment);
     }
 
-    renderSample() {
-      const target = this.elements[this.sampleIndex];
-      elements.spectrumProgress.textContent = `${String(this.sampleIndex).padStart(2, "0")} / ${String(this.elements.length).padStart(2, "0")}`;
-      elements.sampleLineCount.textContent = `${String(target.wavelengths.length).padStart(2, "0")} ABSORPTION LINES`;
-      this.renderSpectrum(elements.sampleSpectrum, target.wavelengths);
-      this.renderWavelengthList(elements.sampleWavelengths, target.wavelengths);
-      elements.referenceLabel.textContent = "SELECT AN ELEMENT";
-      this.renderSpectrum(elements.referenceSpectrum, []);
-      elements.referenceWavelengths.replaceChildren();
-      elements.wavelengthComparison.hidden = true;
-      elements.spectrumResult.className = "comparison-result";
-      elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">◎</span><span>Match the measured sample wavelengths against a reference element.</span>';
+    checkCandidate(candidate) {
+      if (!this.activeLock || this.activeLock.state !== "active") return;
+      const result = this.activeLock.check(candidate);
+
       elements.elementOptions.querySelectorAll(".element-option").forEach((button) => {
-        button.disabled = false;
-        button.classList.remove("is-correct", "is-incorrect");
-        button.setAttribute("aria-pressed", "false");
-      });
-    }
-
-    checkCandidate(index) {
-      if (this.sampleIndex >= this.elements.length) return;
-      const candidate = this.elements[index];
-      if (!candidate) return;
-      const sample = this.elements[this.sampleIndex];
-      const result = compareWavelengthLines(sample.wavelengths, candidate.wavelengths);
-
-      elements.elementOptions.querySelectorAll(".element-option").forEach((button, buttonIndex) => {
-        button.setAttribute("aria-pressed", String(buttonIndex === index));
-        button.classList.toggle("is-correct", buttonIndex === index && result.isMatch);
-        button.classList.toggle("is-incorrect", buttonIndex === index && !result.isMatch);
+        const isSelected = button.getAttribute("aria-label").startsWith(`Compare ${candidate.name},`);
+        button.setAttribute("aria-pressed", String(isSelected));
+        button.classList.toggle("is-correct", isSelected && result.isMatch);
+        button.classList.toggle("is-incorrect", isSelected && !result.isMatch);
       });
       elements.referenceLabel.textContent = `${candidate.symbol} · ${candidate.name.toUpperCase()}`;
       this.renderSpectrum(elements.referenceSpectrum, candidate.wavelengths);
@@ -357,16 +456,15 @@
 
       if (result.isMatch) {
         elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = true; });
-        this.renderSpectrum(elements.sampleSpectrum, sample.wavelengths, result.comparisons.map(() => true));
+        this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map(() => true));
         elements.spectrumResult.className = "comparison-result is-correct";
-        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${sample.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
-        this.soundChime();
-        this.advanceTimer = window.setTimeout(() => this.advance(), 1200);
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${this.activeLock.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
+        this.unlockActiveLock(candidate);
       } else {
-        this.renderSpectrum(elements.sampleSpectrum, sample.wavelengths, result.comparisons.map((line) => line.aligned));
+        this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map((line) => line.aligned));
         const alignedCount = result.comparisons.filter((line) => line.aligned).length;
         elements.spectrumResult.className = "comparison-result is-incorrect";
-        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">×</span><span>NOT A MATCH · ${alignedCount} OF ${sample.wavelengths.length} SAMPLE LINES ALIGN. Check the wavelength deltas and try another element.</span>`;
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">×</span><span>LOCK REJECTED · ${alignedCount} OF ${this.activeLock.wavelengths.length} LINES ALIGN. Inspect the offsets and try another element.</span>`;
       }
     }
 
@@ -393,20 +491,28 @@
       elements.comparisonRows.replaceChildren(fragment);
     }
 
-    advance() {
-      this.sampleIndex += 1;
-      if (this.sampleIndex === this.elements.length) {
-        elements.spectrumProgress.textContent = `${String(this.elements.length).padStart(2, "0")} / ${String(this.elements.length).padStart(2, "0")}`;
-        elements.spectrumResult.className = "comparison-result is-complete";
-        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ARCHIVE RESTORED · ${this.elements.length} absorption patterns correctly identified.</span>`;
-        elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = true; });
-        return;
-      }
-      this.renderSample();
-    }
+    unlockActiveLock(candidate) {
+      const levelIndex = this.currentLevel.index;
+      this.completedLocks = Math.max(this.completedLocks, levelIndex);
+      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
+      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / 07`;
+      elements.lockButton.classList.add("is-unlocked");
+      elements.lockButton.setAttribute("aria-label", `Level ${levelIndex} lock opened: ${candidate.name}`);
+      elements.lockGlyph.textContent = candidate.symbol;
+      elements.lockTitle.textContent = `ELEMENTAL LOCK ${String(levelIndex).padStart(2, "0")} · OPEN`;
+      elements.lockDescription.textContent = `${candidate.name} identified · ${this.activeLock.wavelengths.length} spectral lines verified.`;
+      elements.lockState.textContent = "UNLOCKED";
+      this.renderLevelAvailability();
+      this.sound.play(NOTES[Math.min(levelIndex - 1, NOTES.length - 1)]);
 
-    soundChime() {
-      this.sound.play(NOTES[Math.min(this.sampleIndex, NOTES.length - 1)]);
+      const nextLevel = Object.values(LEVELS).find((level) => level.index === levelIndex + 1);
+      if (nextLevel) {
+        elements.nextLevelButton.textContent = `ACTIVATE NEXT LOCK · ${nextLevel.name.replace("THE ", "")} ↗`;
+        elements.nextLevelButton.hidden = false;
+      } else {
+        elements.spectrumResult.className = "comparison-result is-complete";
+        elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ALL SEVEN ELEMENTAL LOCKS OPEN · THE SPECTRAL ARCHIVE IS RESTORED.</span>';
+      }
     }
   }
 
@@ -1723,6 +1829,12 @@
   function startGame(level) {
     selectedLevel = level;
     elements.currentLevel.textContent = level.name;
+    const levelId = Object.keys(LEVELS).find((id) => LEVELS[id] === level);
+    document.querySelectorAll(".level-card").forEach((card) => {
+      const selected = card.dataset.level === levelId;
+      card.classList.toggle("is-selected", selected);
+      card.setAttribute("aria-pressed", String(selected));
+    });
     elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
     elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";
     document.querySelector("#stage-start-button").innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
@@ -1748,6 +1860,12 @@
       });
       startGame(level);
     });
+  });
+  elements.lockButton.addEventListener("click", () => game.spectrumPuzzle.activateLock());
+  elements.nextLevelButton.addEventListener("click", () => {
+    const currentIndex = game.spectrumPuzzle.currentLevel.index;
+    const nextLevel = Object.values(LEVELS).find((level) => level.index === currentIndex + 1);
+    if (nextLevel && nextLevel.index <= game.spectrumPuzzle.unlockedLevel) startGame(nextLevel);
   });
   document.querySelectorAll("[data-screen]").forEach((button) => {
     button.addEventListener("click", () => navigateTo(button.dataset.screen));
