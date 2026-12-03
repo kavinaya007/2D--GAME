@@ -229,6 +229,22 @@
               <div class="overlay-ring" aria-hidden="true"><span>✦</span></div>
               <p class="overlay-kicker">THE ENGINE IS SLEEPING</p>
               <p class="overlay-copy">Begin the field study to awaken the spectroscope.</p>
+              <section class="run-results" id="run-results" aria-label="Level result statistics" aria-live="polite" hidden>
+                <div><span>FINAL SCORE</span><strong id="result-score">0</strong></div>
+                <div><span>PERSONAL BEST</span><strong id="result-best-score">0</strong></div>
+                <div><span>TIME</span><strong id="result-time">00:00</strong></div>
+                <div><span>RESONANCES</span><strong id="result-notes">0/0</strong></div>
+                <div><span>BEST STREAK</span><strong id="result-streak">0</strong></div>
+                <div><span>ELEMENT LOCK</span><strong id="result-element">SEALED</strong></div>
+                <div><span id="result-resource-label">HEALTH LEFT</span><strong id="result-resource">100%</strong></div>
+                <div><span>MISSES / ERRORS</span><strong id="result-mistakes">0 / 0</strong></div>
+                <div><span>COLLISIONS</span><strong id="result-collisions">0</strong></div>
+              </section>
+              <div class="result-actions" id="result-actions" hidden>
+                <button id="continue-button" class="stage-start" type="button">CONTINUE <span>↗</span></button>
+                <button id="restart-level-button" class="stage-start" type="button">RESTART LEVEL <span>↻</span></button>
+                <button id="result-menu-button" class="stage-start" type="button">MAIN MENU <span>⌂</span></button>
+              </div>
               <button id="stage-start-button" class="stage-start" type="button">AWAKEN THE ENGINE <span>↗</span></button>
             </div>
             <div class="stage-overlay pause-overlay is-hidden" id="pause-overlay" aria-hidden="true">

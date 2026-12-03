@@ -104,6 +104,17 @@ h1 em { color: var(--gold); font-weight: 500; }
 #stage-overlay.is-failed .overlay-ring { border-color: rgba(239, 118, 106, .68); color: #ef766a; box-shadow: 0 0 30px rgba(205, 72, 59, .2), inset 0 0 18px rgba(205, 72, 59, .12); }
 #stage-overlay.is-failed .overlay-kicker, #stage-overlay.is-failed .stage-start { color: #ef9b8e; }
 #stage-overlay.is-failed .overlay-copy { max-width: 360px; line-height: 1.65; }
+#stage-overlay.is-complete, #stage-overlay.is-failed { overflow-y: auto; padding: 16px; justify-content: safe center; }
+.run-results { display: grid; width: min(460px, 100%); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.run-results > div { display: grid; min-width: 0; gap: 4px; padding: 6px; border: 1px solid rgba(201, 168, 111, .2); background: rgba(7, 15, 20, .58); }
+.run-results span { overflow: hidden; color: #8c9995; font: 6px var(--mono); letter-spacing: .06em; text-overflow: ellipsis; white-space: nowrap; }
+.run-results strong { overflow: hidden; color: #e8d8ae; font: 9px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+#stage-overlay.is-complete .run-results strong { color: #a9dbb9; }
+#stage-overlay.is-failed .run-results strong { color: #ef9b8e; }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+.result-actions .stage-start { padding: 6px 0; }
+.result-actions #continue-button { color: #a9dbb9; }
+#stage-overlay [hidden] { display: none !important; }
 .stage-start { border: 0; background: transparent; color: #ddc58e; cursor: pointer; font: 9px var(--mono); letter-spacing: .13em; }
 .stage-start:hover { color: #fff0c1; }
 .stage-start span { margin-left: 6px; }
@@ -497,6 +508,10 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .controls-hud { justify-content: flex-start; gap: 8px 12px; padding: 10px 4px; font-size: 7px; }
   .thermal-monitor { grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 10px 7px; }
   .health-monitor { padding-right: 7px; padding-left: 7px; }
+  .run-results { gap: 5px; }
+  .run-results > div { padding: 5px 4px; }
+  .run-results span { font-size: 5px; }
+  .result-actions { gap: 7px 12px; }
   .temperature-gauge { width: 52px; }
   .temperature-gauge-core { width: 43px; }
   .temperature-gauge-core span { font-size: 13px; }

@@ -6,6 +6,22 @@
   const elements = {
     screens: [...document.querySelectorAll(".screen")],
     overlay: document.querySelector("#stage-overlay"),
+    stageStartButton: document.querySelector("#stage-start-button"),
+    resultStats: document.querySelector("#run-results"),
+    resultScore: document.querySelector("#result-score"),
+    resultBestScore: document.querySelector("#result-best-score"),
+    resultTime: document.querySelector("#result-time"),
+    resultNotes: document.querySelector("#result-notes"),
+    resultStreak: document.querySelector("#result-streak"),
+    resultElement: document.querySelector("#result-element"),
+    resultResourceLabel: document.querySelector("#result-resource-label"),
+    resultResource: document.querySelector("#result-resource"),
+    resultMistakes: document.querySelector("#result-mistakes"),
+    resultCollisions: document.querySelector("#result-collisions"),
+    resultActions: document.querySelector("#result-actions"),
+    continueButton: document.querySelector("#continue-button"),
+    restartLevelButton: document.querySelector("#restart-level-button"),
+    resultMenuButton: document.querySelector("#result-menu-button"),
     pauseOverlay: document.querySelector("#pause-overlay"),
     hint: document.querySelector("#stage-hint"),
     status: document.querySelector("#status-text"),
@@ -497,6 +513,7 @@
       this.unlockedLevel = 1;
       this.completedLevels = new Set();
       this.openLocks = new Set();
+      this.levelStats = Object.create(null);
       this.loadProgress();
       this.renderWavelengthAxis();
       this.renderLevelAvailability();
@@ -508,7 +525,7 @@
         if (!savedProgress) return;
 
         const progress = JSON.parse(savedProgress);
-        if (!progress || progress.version !== 1 || !Array.isArray(progress.completedLevels)) {
+        if (!progress || ![1, 2].includes(progress.version) || !Array.isArray(progress.completedLevels)) {
           throw new Error("Saved progression has an unsupported format.");
         }
 
@@ -522,19 +539,53 @@
           throw new Error("Saved progression contains an invalid or incomplete level sequence.");
         }
 
-        this.completedLevels = new Set(orderedLevels);
+        const completedLevels = new Set(orderedLevels);
+        const levelStats = Object.create(null);
+        if (progress.version === 2) {
+          if (!progress.levelStats || typeof progress.levelStats !== "object" || Array.isArray(progress.levelStats)) {
+            throw new Error("Saved level statistics are invalid.");
+          }
+          Object.entries(progress.levelStats).forEach(([key, stats]) => {
+            const levelIndex = Number(key);
+            if (!Number.isInteger(levelIndex) || !completedLevels.has(levelIndex) || !this.isValidLevelStats(stats)) {
+              throw new Error("Saved level statistics contain an invalid record.");
+            }
+            levelStats[levelIndex] = stats;
+          });
+        }
+
+        this.completedLevels = completedLevels;
         this.openLocks = new Set(orderedLevels);
+        this.levelStats = levelStats;
         this.updateUnlockedLevel();
+        if (progress.version === 1) this.saveProgress();
       } catch (error) {
         console.error("Could not load saved level progression.", error);
         this.showProgressionStorageWarning();
       }
     }
 
+    isValidLevelStats(stats) {
+      return Boolean(stats)
+        && Number.isInteger(stats.score) && stats.score >= 0
+        && Number.isFinite(stats.elapsedSeconds) && stats.elapsedSeconds >= 0
+        && Number.isInteger(stats.notes) && stats.notes >= 0
+        && Number.isInteger(stats.requiredNotes) && stats.requiredNotes > 0
+        && stats.notes <= stats.requiredNotes
+        && Number.isInteger(stats.bestStreak) && stats.bestStreak >= 0 && stats.bestStreak <= stats.notes
+        && Number.isInteger(stats.resourcePercent) && stats.resourcePercent >= 0 && stats.resourcePercent <= 100
+        && ["HEALTH", "ENERGY"].includes(stats.resourceName)
+        && Number.isInteger(stats.failedCaptures) && stats.failedCaptures >= 0
+        && Number.isInteger(stats.wrongMatches) && stats.wrongMatches >= 0
+        && Number.isInteger(stats.collisions) && stats.collisions >= 0
+        && typeof stats.lockOpened === "boolean";
+    }
+
     saveProgress() {
       const progress = {
-        version: 1,
-        completedLevels: [...this.completedLevels].sort((first, second) => first - second)
+        version: 2,
+        completedLevels: [...this.completedLevels].sort((first, second) => first - second),
+        levelStats: this.levelStats
       };
 
       try {
@@ -606,9 +657,17 @@
       this.renderSealedLock();
     }
 
-    completeLesson(levelIndex) {
+    completeLesson(levelIndex, stats) {
+      if (!this.isValidLevelStats(stats)) {
+        throw new Error(`Cannot record level ${levelIndex} without valid completion statistics.`);
+      }
       this.completedLevels.add(levelIndex);
       this.openLocks.add(levelIndex);
+      const previousBest = this.levelStats[levelIndex];
+      if (!previousBest || stats.score > previousBest.score
+        || (stats.score === previousBest.score && stats.elapsedSeconds < previousBest.elapsedSeconds)) {
+        this.levelStats[levelIndex] = stats;
+      }
       this.updateUnlockedLevel();
       this.saveProgress();
       this.renderLevelAvailability();
@@ -724,6 +783,7 @@
         elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${this.activeLock.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
         this.unlockActiveLock(candidate);
       } else {
+        game.wrongSpectralMatches += 1;
         game.applyFailureDamage("INCORRECT SPECTRAL MATCH");
         this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map((line) => line.aligned));
         const alignedCount = result.comparisons.filter((line) => line.aligned).length;
@@ -1837,6 +1897,9 @@
       this.notes = 0;
       this.streak = 0;
       this.bestStreak = 0;
+      this.failedCaptures = 0;
+      this.wrongSpectralMatches = 0;
+      this.obstacleCollisions = 0;
       this.lastCapture = -Infinity;
       this.feedbackTimer = 0;
       this.lastFrame = 0;
@@ -2072,6 +2135,10 @@
       this.spectrumPuzzle.start(level);
       this.notes = 0;
       this.streak = 0;
+      this.bestStreak = 0;
+      this.failedCaptures = 0;
+      this.wrongSpectralMatches = 0;
+      this.obstacleCollisions = 0;
       this.lastCapture = -Infinity;
       this.updateThermalMonitor();
       this.updateLessonProgress();
@@ -2443,6 +2510,7 @@
       const rules = this.currentLevel.obstacleRules;
       const recovering = this.elapsed < this.collisionRecoveryUntil;
       if (!recovering && proximity.collisionIndices.length) {
+        this.obstacleCollisions += 1;
         this.obstacleEnergy = Math.max(0, this.obstacleEnergy - rules.damage);
         this.collisionRecoveryUntil = this.elapsed + rules.recoverySeconds;
         this.setStatus("COLLISION · RECOVERY SHIELD ACTIVE");
@@ -2492,6 +2560,60 @@
       return false;
     }
 
+    getRunStatistics() {
+      const rules = this.currentLevel.failureRules;
+      const resourceName = rules.resource === "energy" ? "ENERGY" : "HEALTH";
+      const resourcePercent = resourceName === "ENERGY"
+        ? Math.round(this.obstacleEnergy)
+        : Math.round(this.health / rules.maxHealth * 100);
+      const lockOpened = this.spectrumPuzzle.activeLock
+        && this.spectrumPuzzle.activeLock.state === "unlocked";
+      const score = Math.max(0, Math.round(
+        this.notes * 100
+        + this.bestStreak * 25
+        + (lockOpened ? 250 : 0)
+        + resourcePercent * 2
+        - this.failedCaptures * 15
+        - this.wrongSpectralMatches * 25
+        - this.obstacleCollisions * 20
+      ));
+
+      return {
+        score,
+        elapsedSeconds: Math.round(this.elapsed * 10) / 10,
+        notes: this.notes,
+        requiredNotes: this.requiredNotes,
+        bestStreak: this.bestStreak,
+        resourceName,
+        resourcePercent,
+        failedCaptures: this.failedCaptures,
+        wrongMatches: this.wrongSpectralMatches,
+        collisions: this.obstacleCollisions,
+        lockOpened: Boolean(lockOpened)
+      };
+    }
+
+    renderRunStatistics(stats) {
+      const totalSeconds = Math.floor(stats.elapsedSeconds);
+      const savedBest = this.spectrumPuzzle.levelStats[this.currentLevel.index];
+      elements.resultScore.textContent = String(stats.score);
+      elements.resultBestScore.textContent = savedBest ? String(savedBest.score) : "—";
+      elements.resultTime.textContent =
+        `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`;
+      elements.resultNotes.textContent = `${stats.notes}/${stats.requiredNotes}`;
+      elements.resultStreak.textContent = String(stats.bestStreak);
+      elements.resultElement.textContent = stats.lockOpened
+        ? ELEMENTS[this.currentLevel.lock.target].name.toUpperCase() : "SEALED";
+      elements.resultResourceLabel.textContent = `${stats.resourceName} LEFT`;
+      elements.resultResource.textContent = `${stats.resourcePercent}%`;
+      elements.resultMistakes.textContent = `${stats.failedCaptures} / ${stats.wrongMatches}`;
+      elements.resultCollisions.textContent = String(stats.collisions);
+      elements.resultStats.hidden = false;
+      elements.resultActions.hidden = false;
+      elements.stageStartButton.hidden = true;
+      elements.continueButton.hidden = !this.lessonCompleted;
+    }
+
     failLevel(reason) {
       if (this.levelFailed || this.lessonCompleted) return;
       this.levelFailed = true;
@@ -2506,11 +2628,10 @@
       elements.overlay.classList.add("is-failed");
       elements.overlay.querySelector(".overlay-ring span").textContent = "×";
       elements.overlay.querySelector(".overlay-kicker").textContent =
-        `LEVEL ${String(this.currentLevel.index).padStart(2, "0")} FAILED`;
+        `GAME OVER · LEVEL ${String(this.currentLevel.index).padStart(2, "0")}`;
       elements.overlay.querySelector(".overlay-copy").textContent =
         `${reason}. Completed levels remain saved; retry this trial to continue.`;
-      document.querySelector("#stage-start-button").innerHTML =
-        `RETRY LEVEL ${String(this.currentLevel.index).padStart(2, "0")} <span>↻</span>`;
+      this.renderRunStatistics(this.getRunStatistics());
       elements.hint.classList.remove("is-visible");
       this.setStatus("LEVEL FAILED · RETRY TO CONTINUE");
       this.showFeedback(reason, true);
@@ -2574,7 +2695,8 @@
       this.pressedKeys.clear();
       this.controlInput = 0;
       this.nextLevel = Object.values(LEVELS).find((level) => level.index === this.currentLevel.index + 1) || null;
-      this.spectrumPuzzle.completeLesson(this.currentLevel.index);
+      const runStats = this.getRunStatistics();
+      this.spectrumPuzzle.completeLesson(this.currentLevel.index, runStats);
       if (this.nextLevel) selectedLevel = this.nextLevel;
 
       const isChapterComplete = this.currentLevel.index === 3;
@@ -2584,17 +2706,18 @@
       elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE"
         : this.nextLevel ? "LESSON COMPLETE · NEXT LEVEL UNLOCKED" : "LESSON COMPLETE · ARCHIVE RESTORED";
       elements.overlay.classList.add("is-complete");
-      elements.overlay.classList.remove("is-hidden");
+      elements.overlay.classList.remove("is-hidden", "is-failed");
       elements.overlay.querySelector(".overlay-ring span").textContent = "✓";
-      elements.overlay.querySelector(".overlay-kicker").textContent = isChapterComplete
-        ? "CHAPTER ONE · COMPLETE"
-        : `LEVEL ${String(this.currentLevel.index).padStart(2, "0")} COMPLETE`;
+      elements.overlay.querySelector(".overlay-kicker").textContent = this.nextLevel
+        ? `VICTORY · LEVEL ${String(this.currentLevel.index).padStart(2, "0")} COMPLETE`
+        : "VICTORY · THE ARCHIVE IS RESTORED";
       elements.overlay.querySelector(".overlay-copy").textContent = nextLesson
         ? `${lesson.completionMessage} Next lesson: ${nextLesson.title}.`
         : lesson.completionMessage;
-      document.querySelector("#stage-start-button").innerHTML = nextLesson
+      elements.continueButton.innerHTML = nextLesson
         ? `CONTINUE · ${nextLesson.title.toUpperCase()} <span>↗</span>`
-        : "VIEW LEVEL ARCHIVE <span>↗</span>";
+        : "CONTINUE · VIEW ARCHIVE <span>↗</span>";
+      this.renderRunStatistics(runStats);
       this.setStatus("LESSON COMPLETE");
       this.showFeedback("CHAPTER OBJECTIVE COMPLETE");
     }
@@ -2630,6 +2753,7 @@
 
       const alignment = this.traceOpticalPath();
       const miss = (message, status) => {
+        this.failedCaptures += 1;
         if (this.applyFailureDamage(message)) return;
         this.streak = 0;
         this.sound.play(196, 0.2);
@@ -2697,7 +2821,7 @@
           elements.overlay.classList.remove("is-hidden");
           elements.overlay.querySelector(".overlay-kicker").textContent = "FIELD STUDY COMPLETE";
           elements.overlay.querySelector(".overlay-copy").textContent = "Three resonant notes. The observatory remembers.";
-          document.querySelector("#stage-start-button").innerHTML = "REPLAY THIS LEVEL <span>↗</span>";
+          elements.stageStartButton.innerHTML = "REPLAY THIS LEVEL <span>↗</span>";
           return;
         }
 
@@ -2857,10 +2981,14 @@
       card.setAttribute("aria-pressed", String(selected));
     });
     elements.overlay.classList.remove("is-complete", "is-failed");
+    elements.resultStats.hidden = true;
+    elements.resultActions.hidden = true;
+    elements.stageStartButton.hidden = false;
+    elements.continueButton.hidden = false;
     elements.overlay.querySelector(".overlay-ring span").textContent = "✦";
     elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
     elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";
-    document.querySelector("#stage-start-button").innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
+    elements.stageStartButton.innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
     elements.noteSlots.forEach((slot) => {
       slot.classList.remove("is-lit");
       slot.hidden = false;
@@ -2879,17 +3007,17 @@
       level.index === game.spectrumPuzzle.unlockedLevel && !game.spectrumPuzzle.completedLevels.has(level.index));
     startGame(nextLevel || LEVELS.shiftingChamber);
   });
-  document.querySelector("#stage-start-button").addEventListener("click", () => {
-    if (game.lessonCompleted) {
-      if (game.nextLevel && game.nextLevel.lesson) {
-        startGame(game.nextLevel);
-      } else {
-        navigateTo("level-select");
-      }
-      return;
+  elements.stageStartButton.addEventListener("click", () => startGame(selectedLevel));
+  elements.continueButton.addEventListener("click", () => {
+    if (!game.lessonCompleted) return;
+    if (game.nextLevel) {
+      startGame(game.nextLevel);
+    } else {
+      navigateTo("level-select");
     }
-    startGame(selectedLevel);
   });
+  elements.restartLevelButton.addEventListener("click", () => startGame(game.currentLevel));
+  elements.resultMenuButton.addEventListener("click", () => navigateTo("main-menu"));
   document.querySelector("#instructions-play").addEventListener("click", () => startGame(selectedLevel));
   document.querySelectorAll(".level-card").forEach((card) => {
     card.addEventListener("click", () => {
