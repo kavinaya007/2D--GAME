@@ -68,7 +68,30 @@
     sound: document.querySelector("#sound-toggle"),
     soundLabel: document.querySelector("#sound-label"),
     settingsSound: document.querySelector("#settings-sound-toggle"),
+    soundVolume: document.querySelector("#sound-volume"),
+    soundVolumeValue: document.querySelector("#sound-volume-value"),
+    notifications: document.querySelector("#notification-toggle"),
     motion: document.querySelector("#motion-toggle"),
+    hudLevel: document.querySelector("#hud-level"),
+    hudChapter: document.querySelector("#hud-chapter"),
+    hudTemperatureCard: document.querySelector("#hud-temperature-card"),
+    hudTemperature: document.querySelector("#hud-temperature"),
+    hudTemperaturePhase: document.querySelector("#hud-temperature-phase"),
+    hudResourceCard: document.querySelector("#hud-resource-card"),
+    hudResourceLabel: document.querySelector("#hud-resource-label"),
+    hudResourceValue: document.querySelector("#hud-resource-value"),
+    hudResourceMeter: document.querySelector("#hud-resource-meter"),
+    hudResourceFill: document.querySelector("#hud-resource-fill"),
+    hudResourceDetail: document.querySelector("#hud-resource-detail"),
+    hudPuzzleValue: document.querySelector("#hud-puzzle-value"),
+    hudPuzzleMeter: document.querySelector(".hud-puzzle-meter"),
+    hudPuzzleFill: document.querySelector("#hud-puzzle-fill"),
+    hudPuzzleDetail: document.querySelector("#hud-puzzle-detail"),
+    hudElementSymbol: document.querySelector("#hud-element-symbol"),
+    hudElementName: document.querySelector("#hud-element-name"),
+    hudElementState: document.querySelector("#hud-element-state"),
+    hudObjectiveCount: document.querySelector("#hud-objective-count"),
+    hudObjectives: document.querySelector("#hud-objectives"),
     lightPower: document.querySelector("#light-intensity"),
     lightPowerValue: document.querySelector("#light-intensity-value"),
     feedback: document.querySelector("#feedback"),
@@ -423,6 +446,10 @@
     elements.settingsSound.querySelector(".setting-toggle-label").textContent = enabled ? "ON" : "OFF";
   }
 
+  function setTextIfChanged(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+
   function navigateTo(screenId) {
     const nextScreen = document.getElementById(screenId);
     if (!nextScreen) return;
@@ -462,9 +489,20 @@
   class SoundEngine {
     constructor() {
       this.enabled = false;
+      this.volume = 0.58;
       this.audioContext = null;
       this.masterGain = null;
       this.effectTimes = new Map();
+    }
+
+    setVolume(volume) {
+      if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
+        throw new RangeError("Sound volume must be between 0 and 1.");
+      }
+      this.volume = volume;
+      if (this.masterGain && this.audioContext) {
+        this.masterGain.gain.setTargetAtTime(this.volume, this.audioContext.currentTime, 0.025);
+      }
     }
 
     toggle() {
@@ -481,7 +519,7 @@
         this.audioContext = this.audioContext || new AudioContextClass();
         if (!this.masterGain) {
           this.masterGain = this.audioContext.createGain();
-          this.masterGain.gain.value = 0.58;
+          this.masterGain.gain.value = this.volume;
           this.masterGain.connect(this.audioContext.destination);
         }
         if (this.audioContext.state === "suspended") this.audioContext.resume();
@@ -942,6 +980,8 @@
       elements.spectrumResult.className = "comparison-result";
       elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">◎</span><span>Compare the measured line positions with the candidate elements.</span>';
       elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = false; });
+      game.spectralLinesAligned = 0;
+      game.updateCampaignHud();
     }
 
     renderSpectrum(track, wavelengths, lineStates = []) {
@@ -976,6 +1016,8 @@
     checkCandidate(candidate) {
       if (!game.running || game.levelFailed || !this.activeLock || this.activeLock.state !== "active") return;
       const result = this.activeLock.check(candidate);
+      game.spectralLinesAligned = result.comparisons.filter((line) => line.aligned).length;
+      game.updateCampaignHud();
 
       elements.elementOptions.querySelectorAll(".element-option").forEach((button) => {
         const isSelected = button.getAttribute("aria-label").startsWith(`Compare ${candidate.name},`);
@@ -1038,6 +1080,7 @@
       const levelIndex = this.currentLevel.index;
       this.openLocks.add(levelIndex);
       this.updateProgressDisplay();
+      game.updateCampaignHud();
       elements.lockButton.classList.add("is-unlocked");
       elements.lockButton.setAttribute("aria-label", `Level ${levelIndex} lock opened: ${candidate.name}`);
       elements.lockGlyph.textContent = candidate.symbol;
@@ -2183,6 +2226,9 @@
       this.failedCaptures = 0;
       this.wrongSpectralMatches = 0;
       this.obstacleCollisions = 0;
+      this.spectralLinesAligned = 0;
+      this.notificationsEnabled = true;
+      this.hudObjectiveSignature = "";
       this.lastCapture = -Infinity;
       this.feedbackTimer = 0;
       this.lastFrame = 0;
@@ -2315,6 +2361,98 @@
       elements.mechanicalStability.textContent = `${stability}%`;
       elements.stabilityFill.style.width = `${stability}%`;
       elements.stabilityFill.parentElement.setAttribute("aria-valuenow", String(stability));
+      setTextIfChanged(elements.hudTemperature, temperature.toFixed(1));
+      setTextIfChanged(elements.hudTemperaturePhase, `${phase} · ${warning.split(" · ")[0]}`);
+      elements.hudTemperatureCard.dataset.condition = condition;
+      this.updateCampaignHud();
+    }
+
+    updateCampaignHud() {
+      const level = this.currentLevel;
+      const lesson = level.lesson;
+      const target = ELEMENTS[level.lock.target];
+      const activeLock = this.spectrumPuzzle.activeLock;
+      const lockOpened = Boolean(activeLock
+        && activeLock.state === "unlocked"
+        && this.spectrumPuzzle.openLocks.has(level.index));
+      const requiredThermalPhases = lesson ? lesson.requiredThermalPhases || [] : [];
+      const objectives = [
+        {
+          label: `Capture resonant notes · ${this.notes}/${this.requiredNotes}`,
+          complete: this.notes >= this.requiredNotes
+        },
+        {
+          label: `Identify ${target.name} · ${this.spectralLinesAligned}/${target.wavelengths.length} lines`,
+          complete: lockOpened
+        },
+        ...requiredThermalPhases.map((phase) => ({
+          label: `Observe ${phase.toLowerCase()}`,
+          complete: Boolean(this.thermalObservedPhases && this.thermalObservedPhases.has(phase))
+        }))
+      ];
+      const completedObjectives = objectives.filter((objective) => objective.complete).length;
+      const remainingObjectives = objectives.length - completedObjectives;
+      const rules = level.failureRules;
+      const energyResource = rules.resource === "energy";
+      const resourcePercent = energyResource
+        ? Math.round(this.obstacleEnergy)
+        : Math.round(Math.max(0, Math.min(100, this.health / rules.maxHealth * 100)));
+      const resourceCondition = resourcePercent === 0 ? "depleted"
+        : resourcePercent <= 25 ? "critical"
+          : resourcePercent <= 50 ? "warning" : "steady";
+      const chapterEntry = CHAPTERS.find((entry) => level.index >= entry.firstLevel && level.index <= entry.lastLevel);
+      const chapter = lesson ? lesson.chapter : `CHAPTER ${chapterEntry.number} · ${chapterEntry.title}`;
+      const lockState = lockOpened ? "OPEN" : activeLock && activeLock.state === "active" ? "ACTIVE" : "SEALED";
+
+      setTextIfChanged(elements.hudLevel, `LEVEL ${String(level.index).padStart(2, "0")} · ${level.name}`);
+      setTextIfChanged(elements.hudChapter, chapter);
+      elements.hudResourceCard.dataset.resource = rules.resource;
+      elements.hudResourceCard.dataset.condition = resourceCondition;
+      setTextIfChanged(elements.hudResourceLabel, energyResource ? "MECHANISM ENERGY" : "MECHANISM HEALTH");
+      setTextIfChanged(elements.hudResourceValue, `${resourcePercent}%`);
+      elements.hudResourceMeter.setAttribute("aria-label", energyResource ? "Mechanism energy" : "Mechanism health");
+      elements.hudResourceMeter.setAttribute("aria-valuenow", String(resourcePercent));
+      const resourceScale = `scaleX(${resourcePercent / 100})`;
+      if (elements.hudResourceFill.style.transform !== resourceScale) {
+        elements.hudResourceFill.style.transform = resourceScale;
+      }
+      setTextIfChanged(
+        elements.hudResourceDetail,
+        energyResource ? "CONTACT DRAINS · CLEAR PATH TO RECOVER" : "FAILED CAPTURES AND MATCHES DRAIN HEALTH"
+      );
+      setTextIfChanged(elements.hudPuzzleValue, `${completedObjectives} / ${objectives.length}`);
+      elements.hudPuzzleMeter.setAttribute("aria-valuemax", String(objectives.length));
+      elements.hudPuzzleMeter.setAttribute("aria-valuenow", String(completedObjectives));
+      const puzzleScale = `scaleX(${completedObjectives / objectives.length})`;
+      if (elements.hudPuzzleFill.style.transform !== puzzleScale) {
+        elements.hudPuzzleFill.style.transform = puzzleScale;
+      }
+      setTextIfChanged(elements.hudPuzzleDetail,
+        `NOTES ${this.notes}/${this.requiredNotes} · LINES ${this.spectralLinesAligned}/${target.wavelengths.length} · LOCK ${lockState}`);
+      setTextIfChanged(elements.hudElementSymbol, target.symbol);
+      setTextIfChanged(elements.hudElementName, target.name);
+      setTextIfChanged(elements.hudElementState, `${target.wavelengths.length} LINES · ${lockState}`);
+      setTextIfChanged(elements.hudObjectiveCount, remainingObjectives
+        ? `${remainingObjectives} ${remainingObjectives === 1 ? "OBJECTIVE" : "OBJECTIVES"} LEFT`
+        : "ALL OBJECTIVES COMPLETE");
+
+      const signature = objectives.map((objective) => `${objective.label}:${objective.complete}`).join("|");
+      if (signature !== this.hudObjectiveSignature) {
+        const fragment = document.createDocumentFragment();
+        objectives.forEach((objective) => {
+          const item = document.createElement("li");
+          item.classList.toggle("is-complete", objective.complete);
+          const mark = document.createElement("span");
+          mark.setAttribute("aria-hidden", "true");
+          mark.textContent = objective.complete ? "✓" : "◇";
+          const label = document.createElement("span");
+          label.textContent = objective.label;
+          item.append(mark, label);
+          fragment.append(item);
+        });
+        elements.hudObjectives.replaceChildren(fragment);
+        this.hudObjectiveSignature = signature;
+      }
     }
 
     start(level) {
@@ -2423,6 +2561,7 @@
       this.failedCaptures = 0;
       this.wrongSpectralMatches = 0;
       this.obstacleCollisions = 0;
+      this.spectralLinesAligned = 0;
       this.lastCapture = -Infinity;
       this.updateThermalMonitor();
       this.updateLessonProgress();
@@ -2784,6 +2923,7 @@
       elements.obstacleEnergyValue.textContent = `${Math.round(this.obstacleEnergy)}%`;
       if (elements.obstacleWarningText.textContent !== warningText) elements.obstacleWarningText.textContent = warningText;
       if (elements.obstacleGuidance.textContent !== guidance) elements.obstacleGuidance.textContent = guidance;
+      if (this.currentLevel.failureRules.resource === "energy") this.updateCampaignHud();
     }
 
     updateObstacleSystem(delta, proximity) {
@@ -2838,6 +2978,7 @@
       elements.healthGuidance.textContent = condition === "depleted"
         ? "HEALTH DEPLETED · LEVEL FAILED"
         : `Failed captures or wrong matches cost ${rules.missDamage}% health. Zero health fails the trial.`;
+      this.updateCampaignHud();
     }
 
     applyFailureDamage(reason) {
@@ -2988,6 +3129,7 @@
         ? observedPhases === requiredPhases.length ? "BOTH THERMAL PHASES OBSERVED" : `THERMAL PHASES ${observedPhases}/${requiredPhases.length}`
         : "";
       elements.lessonProgress.textContent = [noteStatus, lockStatus, phaseStatus].filter(Boolean).join(" · ");
+      this.updateCampaignHud();
     }
 
     checkLessonCompletion() {
@@ -3175,11 +3317,23 @@
     }
 
     showFeedback(message, missed = false) {
+      if (!this.notificationsEnabled) return;
       elements.feedback.textContent = message;
       elements.feedback.classList.toggle("is-miss", missed);
       elements.feedback.classList.add("is-visible");
       window.clearTimeout(this.feedbackTimer);
       this.feedbackTimer = window.setTimeout(() => elements.feedback.classList.remove("is-visible"), 1300);
+    }
+
+    setNotificationsEnabled(enabled) {
+      this.notificationsEnabled = Boolean(enabled);
+      elements.notifications.setAttribute("aria-pressed", String(this.notificationsEnabled));
+      elements.notifications.querySelector(".setting-toggle-label").textContent =
+        this.notificationsEnabled ? "ON" : "OFF";
+      if (!this.notificationsEnabled) {
+        window.clearTimeout(this.feedbackTimer);
+        elements.feedback.classList.remove("is-visible", "is-miss");
+      }
     }
 
     flashStage(effectClass = "is-captured") {
@@ -3351,6 +3505,15 @@
     elements.overlay.classList.add("is-hidden");
     navigateTo("game-screen");
     game.start(level);
+    const observatory = document.querySelector(".observatory");
+    window.clearTimeout(game.levelTransitionTimer);
+    observatory.classList.remove("is-level-entering");
+    void observatory.offsetWidth;
+    observatory.classList.add("is-level-entering");
+    game.levelTransitionTimer = window.setTimeout(
+      () => observatory.classList.remove("is-level-entering"),
+      700
+    );
     canvas.focus({ preventScroll: true });
   }
 
@@ -3398,6 +3561,15 @@
   });
   elements.sound.addEventListener("click", () => sound.toggle());
   elements.settingsSound.addEventListener("click", () => sound.toggle());
+  elements.soundVolume.addEventListener("input", (event) => {
+    const volume = Number(event.currentTarget.value);
+    sound.setVolume(volume / 100);
+    elements.soundVolumeValue.value = `${volume}%`;
+  });
+  elements.notifications.addEventListener("click", (event) => {
+    const enabled = event.currentTarget.getAttribute("aria-pressed") !== "true";
+    game.setNotificationsEnabled(enabled);
+  });
   elements.lightPower.addEventListener("input", () => {
     elements.lightPowerValue.value = `${elements.lightPower.value}%`;
   });

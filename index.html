@@ -182,12 +182,23 @@
         </div>
         <div class="settings-list">
           <div class="setting-row">
-            <div><h2>Sound effects</h2><p>Hear a chime when you capture a note.</p></div>
-            <button class="setting-toggle" id="settings-sound-toggle" type="button" aria-pressed="false"><span class="toggle-track"><span></span></span><span class="setting-toggle-label">OFF</span></button>
+            <div><h2>Sound effects</h2><p>Toggle the observatory's synthesized game audio.</p></div>
+            <button class="setting-toggle" id="settings-sound-toggle" type="button" aria-label="Toggle sound effects" aria-pressed="false"><span class="toggle-track"><span></span></span><span class="setting-toggle-label">OFF</span></button>
+          </div>
+          <div class="setting-row setting-row-volume">
+            <div><h2>Sound volume</h2><p>Adjust clockwork, spectral and event sounds.</p></div>
+            <label class="volume-control" for="sound-volume">
+              <input id="sound-volume" type="range" min="0" max="100" step="1" value="58">
+              <output id="sound-volume-value" for="sound-volume">58%</output>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div><h2>In-game notifications</h2><p>Show brief prompts for captures, matches and hazards.</p></div>
+            <button class="setting-toggle" id="notification-toggle" type="button" aria-label="Toggle in-game notifications" aria-pressed="true"><span class="toggle-track"><span></span></span><span class="setting-toggle-label">ON</span></button>
           </div>
           <div class="setting-row">
             <div><h2>Reduced motion</h2><p>Reduce decorative movement and screen transitions.</p></div>
-            <button class="setting-toggle" id="motion-toggle" type="button" aria-pressed="false"><span class="toggle-track"><span></span></span><span class="setting-toggle-label">OFF</span></button>
+            <button class="setting-toggle" id="motion-toggle" type="button" aria-label="Toggle reduced motion" aria-pressed="false"><span class="toggle-track"><span></span></span><span class="setting-toggle-label">OFF</span></button>
           </div>
         </div>
         <button class="back-link" type="button" data-screen="main-menu">← <span>Return to main menu</span></button>
@@ -205,6 +216,58 @@
               <button class="menu-return-button" id="game-menu-button" type="button">↶ <span>MAIN MENU</span></button>
             </div>
           </div>
+
+          <section class="campaign-hud" id="campaign-hud" aria-label="Campaign status">
+            <header class="campaign-hud-heading">
+              <span class="hud-gear" aria-hidden="true">⚙</span>
+              <span class="hud-heading-copy">
+                <span class="hud-kicker">FIELD HUD · CURRENT TRIAL</span>
+                <strong id="hud-level">LEVEL 01 · THE FIRST SWING</strong>
+              </span>
+              <span class="hud-chapter" id="hud-chapter">CHAPTER 1 · THE CLOCKMAKER'S SECRET</span>
+            </header>
+            <div class="campaign-hud-grid">
+              <article class="hud-card hud-temperature" id="hud-temperature-card" data-condition="normal">
+                <span class="hud-card-label">ENGINE TEMPERATURE</span>
+                <strong class="hud-temperature-value"><span id="hud-temperature">38.0</span><small>°C</small></strong>
+                <span class="hud-card-detail" id="hud-temperature-phase">EXPANSION · STABLE</span>
+              </article>
+              <article class="hud-card hud-resource" id="hud-resource-card" data-condition="steady">
+                <div class="hud-card-topline">
+                  <span class="hud-card-label" id="hud-resource-label">MECHANISM HEALTH</span>
+                  <strong id="hud-resource-value">100%</strong>
+                </div>
+                <div class="hud-meter" id="hud-resource-meter" role="meter" aria-label="Mechanism health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                  <span id="hud-resource-fill"></span>
+                </div>
+                <span class="hud-card-detail" id="hud-resource-detail">MISTAKES REDUCE HEALTH</span>
+              </article>
+              <article class="hud-card hud-puzzle">
+                <div class="hud-card-topline">
+                  <span class="hud-card-label">PUZZLE PROGRESS</span>
+                  <strong id="hud-puzzle-value">0 / 2</strong>
+                </div>
+                <div class="hud-meter hud-puzzle-meter" role="meter" aria-label="Level objectives complete" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                  <span id="hud-puzzle-fill"></span>
+                </div>
+                <span class="hud-card-detail" id="hud-puzzle-detail">NOTES 0/1 · ELEMENT LOCK SEALED</span>
+              </article>
+              <article class="hud-card hud-target">
+                <span class="hud-card-label">ELEMENTAL TARGET</span>
+                <div class="hud-target-line">
+                  <strong class="hud-element-symbol" id="hud-element-symbol">H</strong>
+                  <span><strong id="hud-element-name">Hydrogen</strong><small id="hud-element-state">5 LINES · SEALED</small></span>
+                </div>
+              </article>
+            </div>
+            <div class="hud-objectives">
+              <div class="hud-objectives-heading">
+                <span class="hud-card-label">REMAINING OBJECTIVES</span>
+                <strong id="hud-objective-count">2 TO COMPLETE</strong>
+              </div>
+              <ul id="hud-objectives" aria-live="polite"></ul>
+            </div>
+          </section>
 
           <section class="lesson-brief" id="lesson-brief" aria-label="Current lesson briefing">
             <div class="lesson-brief-item">
