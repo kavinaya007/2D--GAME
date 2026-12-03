@@ -101,6 +101,9 @@ h1 em { color: var(--gold); font-weight: 500; }
 .overlay-copy { margin: 0 0 17px; color: #9da6a5; font-size: 11px; }
 #stage-overlay.is-complete .overlay-ring { border-color: rgba(139, 218, 160, .64); color: #9de0ac; box-shadow: 0 0 32px rgba(114, 214, 137, .2), inset 0 0 20px rgba(114, 214, 137, .12); }
 #stage-overlay.is-complete .overlay-copy { max-width: 360px; line-height: 1.65; }
+#stage-overlay.is-failed .overlay-ring { border-color: rgba(239, 118, 106, .68); color: #ef766a; box-shadow: 0 0 30px rgba(205, 72, 59, .2), inset 0 0 18px rgba(205, 72, 59, .12); }
+#stage-overlay.is-failed .overlay-kicker, #stage-overlay.is-failed .stage-start { color: #ef9b8e; }
+#stage-overlay.is-failed .overlay-copy { max-width: 360px; line-height: 1.65; }
 .stage-start { border: 0; background: transparent; color: #ddc58e; cursor: pointer; font: 9px var(--mono); letter-spacing: .13em; }
 .stage-start:hover { color: #fff0c1; }
 .stage-start span { margin-left: 6px; }
@@ -306,6 +309,16 @@ h1 em { color: var(--gold); font-weight: 500; }
 #thermal-phase { color: var(--thermal-color); }
 .stability-track { height: 3px; overflow: hidden; background: rgba(165, 157, 132, .15); }
 .stability-track span { display: block; width: 100%; height: 100%; background: var(--thermal-color); box-shadow: 0 0 7px var(--thermal-color); transition: width .3s ease-out, background .3s; }
+.health-monitor[hidden] { display: none; }
+.health-monitor { --health-color: #83d2a0; display: grid; gap: 7px; padding: 10px 15px; border-bottom: 1px solid rgba(195, 159, 96, .15); background: linear-gradient(100deg, rgba(14, 26, 32, .76), rgba(8, 18, 24, .32)); transition: border-color .25s, box-shadow .25s; }
+.health-monitor[data-condition="warning"] { --health-color: #e8bd71; }
+.health-monitor[data-condition="critical"], .health-monitor[data-condition="depleted"] { --health-color: #ef766a; box-shadow: inset 0 0 24px rgba(205, 72, 59, .1); }
+.health-monitor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.health-kicker { margin: 0; color: #c8b783; font: 7px var(--mono); letter-spacing: .12em; }
+.health-monitor-heading strong { color: var(--health-color); font: 9px var(--mono); }
+.health-track { height: 5px; overflow: hidden; border: 1px solid rgba(195, 159, 96, .18); background: rgba(165, 157, 132, .13); }
+.health-track span { display: block; width: 100%; height: 100%; background: var(--health-color); box-shadow: 0 0 8px var(--health-color); transition: width .24s ease-out, background .25s; }
+.health-guidance { margin: 0; color: #778582; font: 6px/1.5 var(--mono); letter-spacing: .045em; }
 .obstacle-monitor[hidden] { display: none; }
 .obstacle-monitor { --obstacle-color: #83d2a0; display: grid; gap: 9px; padding: 11px 15px; border-bottom: 1px solid rgba(195, 159, 96, .15); background: linear-gradient(100deg, rgba(14, 26, 32, .76), rgba(8, 18, 24, .32)); transition: border-color .25s, box-shadow .25s; }
 .obstacle-monitor[data-condition="warning"] { --obstacle-color: #e8bd71; }
@@ -451,6 +464,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .game-screen .observatory { margin-top: 18px; }
   .game-heading-actions { gap: 10px; }
   .thermal-monitor { grid-template-columns: 64px minmax(0, 1fr); gap: 11px; padding: 11px 9px; }
+  .health-monitor { padding-right: 9px; padding-left: 9px; }
   .temperature-gauge { width: 62px; }
   .temperature-gauge-core { width: 51px; }
   .thermal-monitor-heading { align-items: flex-start; }
@@ -482,6 +496,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .setting-row p { max-width: 230px; }
   .controls-hud { justify-content: flex-start; gap: 8px 12px; padding: 10px 4px; font-size: 7px; }
   .thermal-monitor { grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 10px 7px; }
+  .health-monitor { padding-right: 7px; padding-left: 7px; }
   .temperature-gauge { width: 52px; }
   .temperature-gauge-core { width: 43px; }
   .temperature-gauge-core span { font-size: 13px; }

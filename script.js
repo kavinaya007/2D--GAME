@@ -27,6 +27,11 @@
     thermalWarning: document.querySelector("#thermal-warning"),
     thermalWarningText: document.querySelector("#thermal-warning-text"),
     thermalProfile: document.querySelector("#thermal-profile"),
+    healthMonitor: document.querySelector("#health-monitor"),
+    healthTrack: document.querySelector("#health-track"),
+    healthFill: document.querySelector("#health-fill"),
+    healthValue: document.querySelector("#health-value"),
+    healthGuidance: document.querySelector("#health-guidance"),
     obstacleMonitor: document.querySelector("#obstacle-monitor"),
     obstacleProfile: document.querySelector("#obstacle-profile"),
     obstacleWarningText: document.querySelector("#obstacle-warning-text"),
@@ -112,6 +117,7 @@
     apprentice: {
       index: 1, name: "THE FIRST SWING", captureWindow: 0.2, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
       opticalMode: "pendulum",
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 10, damageCooldown: 1.5 },
       lesson: {
         chapter: CHAPTER_ONE, title: "The First Swing", objective: "Catch your first resonant note.",
         tutorial: "Use A and D to guide the pendulum. Press SPACE as it passes the selected resonance mark. Prism and node alignment are not needed yet.",
@@ -127,6 +133,7 @@
     brassLedger: {
       index: 2, name: "THE HIDDEN SPECTRUM", captureWindow: 0.18, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
       opticalMode: "prism",
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 12, damageCooldown: 1.5 },
       lesson: {
         chapter: CHAPTER_ONE, title: "The Hidden Spectrum", objective: "Reveal white light's hidden colours.",
         tutorial: "Move optical node A onto the pendulum beam. Press SPACE to reveal white light, then use Q and E to steer one dispersed colour into the selected lock. Node B is not used in this lesson.",
@@ -142,6 +149,7 @@
     heliumGallery: {
       index: 3, name: "TWIN SPECTROSCOPE", captureWindow: 0.16, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
       opticalMode: "twin",
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 12, damageCooldown: 1.4 },
       lesson: {
         chapter: CHAPTER_ONE, title: "Twin Spectroscope", objective: "Align both optical nodes and route a colour to the lock.",
         tutorial: "Drag nodes A and B, or select each node and use W/S and the arrow keys. Align the white beam with A, then turn the prism with Q/E to send a separated colour through B and into the lock.",
@@ -156,6 +164,7 @@
     },
     lithiumVault: {
       index: 4, name: "THE ELEMENTAL CODE", captureWindow: 0.16, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 13, damageCooldown: 1.4 },
       lesson: {
         chapter: CHAPTER_TWO, title: "The Elemental Code", objective: "Read a complete absorption fingerprint to open the Lithium lock.",
         tutorial: "Use the familiar A/B nodes and Q/E prism controls to route the beam to the lock. Activate it to reveal the unknown spectrum, then compare the number and positions of its dark lines with each reference; every line must match within ±0.75 nm. Select the resonance mark and press SPACE as the pendulum passes it to catch one note.",
@@ -170,6 +179,7 @@
     },
     aetheriumChamber: {
       index: 5, name: "TEMPERATURE MYSTERY", captureWindow: 0.14, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 13, damageCooldown: 1.3 },
       lesson: {
         chapter: CHAPTER_TWO, title: "Temperature Mystery", objective: "Watch the mechanism expand and contract, then identify its spectral key.",
         tutorial: "The thermal gauge cycles continuously. Watch its phase change from EXPANSION to CONTRACTION as warmer and cooler temperatures shift the prism and optical mounts. Recalibrate nodes A and B and the prism with dragging, W/S, arrow keys and Q/E. Observe both phases, then catch one note and match the absorption pattern.",
@@ -186,6 +196,7 @@
     noctiluciumVault: {
       index: 6, name: "THE UNSTABLE PENDULUM", captureWindow: 0.14, gravity: 9.81, pendulumLength: 2.5, damping: 0.022,
       opticalMode: "twin",
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 15, damageCooldown: 1.25 },
       pendulums: [{ lengthScale: 1, initialAngle: 0.67 }, { lengthScale: 0.64, initialAngle: -0.36 }],
       lesson: {
         chapter: CHAPTER_THREE, title: "The Unstable Pendulum", objective: "Catch one note from each of two pendulums swinging at different speeds.",
@@ -202,6 +213,7 @@
     grandSpectroscope: {
       index: 7, name: "DOUBLE DISPERSION", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.3, damping: 0.023,
       opticalMode: "doublePrism",
+      failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 15, damageCooldown: 1.25 },
       lesson: {
         chapter: CHAPTER_THREE, title: "Double Dispersion", objective: "Route multiple separated light paths through two prisms.",
         tutorial: "Align prism A with the pendulum beam and prism B with the outgoing rays. Select or drag either prism; Q/E rotates the selected prism. The first prism fans white light into colours and the second disperses those paths again. Aim a resulting ray into the lock, then catch two resonant notes.",
@@ -217,6 +229,7 @@
     cuckooAwakens: {
       index: 8, name: "THE CUCKOO AWAKENS", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.15, damping: 0.024,
       opticalMode: "doublePrism",
+      failureRules: { resource: "energy", condition: "energy-zero", failureMessage: "MECHANISM ENERGY DEPLETED" },
       cuckooWeights: [{ pivotX: 0.5, pivotY: 0.09, length: 0.41, amplitude: 0.78, speed: 1.65, phase: 0.4 }],
       lesson: {
         chapter: CHAPTER_THREE, title: "The Cuckoo Awakens", objective: "Keep the double-dispersed beam clear of the moving cuckoo weight and restore the final chime.",
@@ -234,6 +247,7 @@
     unsynchronizedChaos: {
       index: 9, name: "UNSYNCHRONIZED CHAOS", captureWindow: 0.1, gravity: 9.81, pendulumLength: 2.05, damping: 0.025,
       opticalMode: "doublePrism",
+      failureRules: { resource: "energy", condition: "energy-zero", failureMessage: "MECHANISM ENERGY DEPLETED" },
       cuckooWeights: [
         { pivotX: 0.27, pivotY: 0.13, length: 0.38, amplitude: 0.82, speed: 1.15, phase: 0.2 },
         { pivotX: 0.73, pivotY: 0.16, length: 0.4, amplitude: 0.72, speed: 1.73, phase: 2.4 },
@@ -255,6 +269,7 @@
     shiftingChamber: {
       index: 10, name: "THE SHIFTING CHAMBER", captureWindow: 0.09, gravity: 9.81, pendulumLength: 1.95, damping: 0.026,
       opticalMode: "doublePrism",
+      failureRules: { resource: "energy", condition: "energy-zero", failureMessage: "MECHANISM ENERGY DEPLETED" },
       cuckooWeights: [
         { pivotX: 0.26, pivotY: 0.12, length: 0.42, amplitude: 0.88, speed: 1.29, phase: 1.1 },
         { pivotX: 0.74, pivotY: 0.11, length: 0.4, amplitude: 0.78, speed: 1.91, phase: 3.2 },
@@ -637,7 +652,7 @@
     }
 
     activateLock() {
-      if (!this.activeLock || !this.activeLock.activate()) return;
+      if (!game.running || game.levelFailed || !this.activeLock || !this.activeLock.activate()) return;
       elements.lockButton.disabled = true;
       elements.lockButton.classList.add("is-active");
       elements.lockButton.setAttribute("aria-pressed", "true");
@@ -687,7 +702,7 @@
     }
 
     checkCandidate(candidate) {
-      if (!this.activeLock || this.activeLock.state !== "active") return;
+      if (!game.running || game.levelFailed || !this.activeLock || this.activeLock.state !== "active") return;
       const result = this.activeLock.check(candidate);
 
       elements.elementOptions.querySelectorAll(".element-option").forEach((button) => {
@@ -709,6 +724,7 @@
         elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${this.activeLock.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
         this.unlockActiveLock(candidate);
       } else {
+        game.applyFailureDamage("INCORRECT SPECTRAL MATCH");
         this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map((line) => line.aligned));
         const alignedCount = result.comparisons.filter((line) => line.aligned).length;
         elements.spectrumResult.className = "comparison-result is-incorrect";
@@ -1774,7 +1790,10 @@
       this.spectrumPuzzle = new AbsorptionSpectrumPuzzle(sound);
       this.currentLevel = LEVELS.apprentice;
       this.lessonCompleted = false;
+      this.levelFailed = false;
       this.nextLevel = null;
+      this.health = LEVELS.apprentice.failureRules.maxHealth;
+      this.lastHealthDamage = -Infinity;
       this.activePendulumIndex = 0;
       this.additionalPendulums = [];
       this.requiredNotes = LEVELS.apprentice.lesson.requiredNotes;
@@ -1957,6 +1976,7 @@
       this.running = true;
       this.paused = false;
       this.lessonCompleted = false;
+      this.levelFailed = false;
       this.nextLevel = null;
       this.activePendulumIndex = 0;
       this.additionalPendulums = [];
@@ -1998,6 +2018,10 @@
       this.elapsed = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = level.thermal;
+      this.health = level.failureRules.resource === "health" ? level.failureRules.maxHealth : 0;
+      this.lastHealthDamage = -Infinity;
+      elements.healthMonitor.hidden = level.failureRules.resource !== "health";
+      if (!elements.healthMonitor.hidden) this.updateHealthMonitor();
       this.swingAngle = level.pendulums ? level.pendulums[0].initialAngle : MAX_SWING;
       this.pendulumLength = level.pendulumLength;
       this.angularVelocity = 0;
@@ -2388,14 +2412,15 @@
           : collisions ? "collision"
             : warnings ? "warning"
               : this.obstacleEnergy < 35 ? "low" : "clear";
-      const warningText = depleted ? "ENERGY DEPLETED · RECOVERING"
+      const warningText = depleted ? "ENERGY DEPLETED · LEVEL FAILED"
         : capturesLocked ? "LOW ENERGY · CAPTURES LOCKED"
           : recovering ? "RECOVERY SHIELD · TEMPORARY PROTECTION"
           : collisions ? "IMPACT · CLEAR THE WEIGHT PATH"
             : warnings ? `WARNING · ${warnings} ${warnings === 1 ? "WEIGHT" : "WEIGHTS"} NEARBY`
               : this.obstacleEnergy < 35 ? "LOW ENERGY · KEEP CLEAR TO RECHARGE"
                 : "CLEAR · WATCH THE SWINGING WEIGHTS";
-      const guidance = capturesLocked
+      const guidance = depleted ? "ENERGY DEPLETED · LEVEL FAILED"
+        : capturesLocked
         ? `Captures resume at ${this.currentLevel.obstacleRules.minimumCaptureEnergy}% energy. Keep clear to recharge.`
         : `Contact drains ${this.currentLevel.obstacleRules.damage} energy. Shield ${this.currentLevel.obstacleRules.recoverySeconds.toFixed(1)}s · recovery ${this.currentLevel.obstacleRules.energyRecoveryPerSecond}/s.`;
 
@@ -2428,6 +2453,67 @@
 
       this.cuckooProximity = proximity;
       this.updateObstacleMonitor(proximity);
+      const failureRules = this.currentLevel.failureRules;
+      if (this.obstacleEnergy <= 0 && failureRules.condition === "energy-zero") {
+        this.failLevel(failureRules.failureMessage);
+      }
+    }
+
+    updateHealthMonitor() {
+      const rules = this.currentLevel.failureRules;
+      const healthPercent = Math.round(Math.max(0, Math.min(100, this.health / rules.maxHealth * 100)));
+      const condition = healthPercent === 0 ? "depleted"
+        : healthPercent <= 25 ? "critical"
+          : healthPercent <= 50 ? "warning" : "steady";
+
+      elements.healthMonitor.dataset.condition = condition;
+      elements.healthTrack.setAttribute("aria-valuenow", String(healthPercent));
+      elements.healthFill.style.width = `${healthPercent}%`;
+      elements.healthValue.textContent = `${healthPercent}%`;
+      elements.healthGuidance.textContent = condition === "depleted"
+        ? "HEALTH DEPLETED · LEVEL FAILED"
+        : `Failed captures or wrong matches cost ${rules.missDamage}% health. Zero health fails the trial.`;
+    }
+
+    applyFailureDamage(reason) {
+      const rules = this.currentLevel.failureRules;
+      if (!this.running || this.levelFailed || rules.resource !== "health" || rules.condition !== "health-zero") {
+        return false;
+      }
+      if (this.elapsed - this.lastHealthDamage < rules.damageCooldown) return false;
+
+      this.lastHealthDamage = this.elapsed;
+      this.health = Math.max(0, this.health - rules.missDamage);
+      this.updateHealthMonitor();
+      if (this.health === 0) {
+        this.failLevel(`${rules.failureMessage} · ${reason}`);
+        return true;
+      }
+      return false;
+    }
+
+    failLevel(reason) {
+      if (this.levelFailed || this.lessonCompleted) return;
+      this.levelFailed = true;
+      this.running = false;
+      this.paused = false;
+      this.nextLevel = null;
+      this.pressedKeys.clear();
+      this.controlInput = 0;
+      elements.pauseOverlay.classList.add("is-hidden");
+      elements.pauseOverlay.setAttribute("aria-hidden", "true");
+      elements.overlay.classList.remove("is-hidden", "is-complete");
+      elements.overlay.classList.add("is-failed");
+      elements.overlay.querySelector(".overlay-ring span").textContent = "×";
+      elements.overlay.querySelector(".overlay-kicker").textContent =
+        `LEVEL ${String(this.currentLevel.index).padStart(2, "0")} FAILED`;
+      elements.overlay.querySelector(".overlay-copy").textContent =
+        `${reason}. Completed levels remain saved; retry this trial to continue.`;
+      document.querySelector("#stage-start-button").innerHTML =
+        `RETRY LEVEL ${String(this.currentLevel.index).padStart(2, "0")} <span>↻</span>`;
+      elements.hint.classList.remove("is-visible");
+      this.setStatus("LEVEL FAILED · RETRY TO CONTINUE");
+      this.showFeedback(reason, true);
     }
 
     isCuckooCollision() {
@@ -2468,7 +2554,7 @@
 
     checkLessonCompletion() {
       const lesson = this.currentLevel.lesson;
-      if (!lesson || this.lessonCompleted) return;
+      if (!lesson || this.lessonCompleted || this.levelFailed) return;
       this.updateLessonProgress();
       const lockOpened = this.spectrumPuzzle.activeLock
         && this.spectrumPuzzle.activeLock.state === "unlocked"
@@ -2481,7 +2567,7 @@
 
     completeLesson() {
       const lesson = this.currentLevel.lesson;
-      if (!lesson || this.lessonCompleted) return;
+      if (!lesson || this.lessonCompleted || this.levelFailed) return;
       this.lessonCompleted = true;
       this.running = false;
       this.paused = false;
@@ -2544,6 +2630,7 @@
 
       const alignment = this.traceOpticalPath();
       const miss = (message, status) => {
+        if (this.applyFailureDamage(message)) return;
         this.streak = 0;
         this.sound.play(196, 0.2);
         this.updateScore();
@@ -2769,7 +2856,7 @@
       card.classList.toggle("is-selected", selected);
       card.setAttribute("aria-pressed", String(selected));
     });
-    elements.overlay.classList.remove("is-complete");
+    elements.overlay.classList.remove("is-complete", "is-failed");
     elements.overlay.querySelector(".overlay-ring span").textContent = "✦";
     elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
     elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";

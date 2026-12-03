@@ -156,10 +156,10 @@
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
           <li><span class="instruction-number">02</span><div><h2>Follow the lesson</h2><p>Chapter One introduces one control at a time: use <kbd>A</kbd>/<kbd>D</kbd> to guide the pendulum, then adjust prism A with <kbd>Q</kbd>/<kbd>E</kbd>, and finally position nodes A and B with <kbd>W</kbd>/<kbd>S</kbd> and the arrow keys. Temperature expands and contracts the mounts; watch the gauge and compensate for the shifting alignment.</p></div><span class="instruction-mark">◈</span></li>
-          <li><span class="instruction-number">03</span><div><h2>Open the elemental locks</h2><p>Activate the current lock, then compare its dark absorption lines in nanometres with the reference elements. Every programmed line must align within ±0.75 nm. Incorrect choices reveal their wavelength offsets; a correct match opens the lock and releases the next level.</p></div><span class="instruction-mark">λ</span></li>
+          <li><span class="instruction-number">03</span><div><h2>Open the elemental locks</h2><p>Activate the current lock, then compare its dark absorption lines in nanometres with the reference elements. Every programmed line must align within ±0.75 nm. A correct match opens the lock; complete the level's final objective as well to unlock the next level.</p></div><span class="instruction-mark">λ</span></li>
           <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Level Two sends a colour from prism A to the lock; Level Three adds node B. Level Seven and later use two dispersing prisms to create multiple colour paths. In Level Ten, temperature drift also shifts both prism mounts; recalibrate them before pressing <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
-          <li><span class="instruction-number">05</span><div><h2>Watch the moving mechanisms</h2><p>Level Six asks you to catch notes from pendulums with different swing speeds. Levels Eight through Ten add cuckoo weights and a proximity warning. A collision drains mechanism energy, then grants a brief shield against further hits. Energy recharges once you are clear; below 20%, captures pause until energy recovers.</p></div><span class="instruction-mark">◷</span></li>
-          <li><span class="instruction-number">06</span><div><h2>Restore the melody</h2><p>The first five guided levels ask for one resonant note; later levels ask for two or three. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
+          <li><span class="instruction-number">05</span><div><h2>Protect the mechanism</h2><p>Levels One through Seven lose health on failed captures and incorrect spectral matches. Levels Eight through Ten lose energy on collisions; clear the path to recharge, but energy reaching zero fails the trial. Health reaching zero also fails the level. Retry without losing previously completed levels.</p></div><span class="instruction-mark">◷</span></li>
+          <li><span class="instruction-number">06</span><div><h2>Restore the melody</h2><p>The first five levels ask for one resonant note; Levels Six and Seven require two, Levels Eight and Nine require three, and Level Ten requires four. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
           <button class="button button-primary" id="instructions-play" type="button"><span>Begin the field study</span><span aria-hidden="true">↗</span></button>
@@ -280,6 +280,17 @@
                 <span id="stability-fill"></span>
               </div>
             </div>
+          </section>
+
+          <section class="health-monitor" id="health-monitor" data-condition="steady" aria-label="Mechanism health" hidden>
+            <div class="health-monitor-heading">
+              <p class="health-kicker">MECHANISM HEALTH</p>
+              <strong id="health-value">100%</strong>
+            </div>
+            <div class="health-track" id="health-track" role="meter" aria-label="Mechanism health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span id="health-fill"></span>
+            </div>
+            <p class="health-guidance" id="health-guidance">Mistakes drain health. Reach zero and the trial fails.</p>
           </section>
 
           <section class="obstacle-monitor" id="obstacle-monitor" data-condition="clear" hidden aria-label="Moving obstacle and mechanism energy monitor">
