@@ -133,9 +133,9 @@
         </div>
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
-          <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum. Drag optical nodes A and B, or select one and use <kbd>W</kbd>/<kbd>S</kbd> and <kbd>←</kbd>/<kbd>→</kbd> to position it. Hold <kbd>Q</kbd>/<kbd>E</kbd> to rotate the prism.</p></div><span class="instruction-mark">◈</span></li>
+          <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum. Drag optical nodes A and B, or select one and use <kbd>W</kbd>/<kbd>S</kbd> and <kbd>←</kbd>/<kbd>→</kbd> to position it. Hold <kbd>Q</kbd>/<kbd>E</kbd> to rotate the prism. Temperature expands and contracts the optical mounts and prism; watch the thermal gauge and compensate for the shifting alignment throughout each cycle.</p></div><span class="instruction-mark">◈</span></li>
           <li><span class="instruction-number">03</span><div><h2>Open the elemental locks</h2><p>Activate the current lock, then compare its dark absorption lines in nanometres with the reference elements. Every programmed line must align within ±0.75 nm. Incorrect choices reveal their wavelength offsets; a correct match opens the lock and releases the next level.</p></div><span class="instruction-mark">λ</span></li>
-          <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Click a resonance lock on the pendulum arc, guide the white beam into the prism at node A, and turn the prism to send a separated colour through node B and into the lock. Press <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Click a resonance lock on the pendulum arc, guide the white beam into the prism at node A, and turn the prism to send a separated colour through node B and into the lock. As temperature changes, the mounts shift and the prism's beam angle drifts in the same direction as expansion or contraction. Recalibrate before each emission. Press <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
           <li><span class="instruction-number">05</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
@@ -197,7 +197,7 @@
                 <button id="pause-menu-button" class="stage-start" type="button">RETURN TO MENU <span>↗</span></button>
               </div>
             </div>
-            <div class="stage-hint is-visible" id="stage-hint">ROUTE WHITE LIGHT THROUGH PRISM A, NODE B &amp; A LOCK · PRESS <kbd>SPACE</kbd></div>
+            <div class="stage-hint is-visible" id="stage-hint">THERMAL DRIFT SHIFTS OPTICS · CALIBRATE A/B &amp; PRISM · PRESS <kbd>SPACE</kbd></div>
             <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">LOCK</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ANGLE</span><span id="rotation-readout">0°</span><span class="readout-label">VEL</span><span id="velocity-readout">0°/s</span><span class="readout-label">LEN</span><span id="length-readout">3.5m</span><span class="readout-label">PRISM</span><span id="prism-angle-readout">0°</span><span class="readout-label">NODE</span><span id="active-optical-node-readout">A</span><span class="readout-label">IN</span><span id="incoming-alignment-readout">—</span><span class="readout-label">OUT</span><span id="redirected-alignment-readout">—</span></div>
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
           </div>

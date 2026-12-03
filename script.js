@@ -82,40 +82,41 @@
   const REFERENCE_WAVELENGTH = 550;
   const PRISM_DISPERSION_SCALE = 25;
   const PRISM_STEERING_LIMIT = 0.4;
+  // Mount and frame coefficients are fractional expansion per °C; prismAngle is radians per °C.
   const LEVELS = {
     apprentice: {
       index: 1, name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
-      thermal: { baseline: 38, amplitude: 13, period: 22, warningLow: 32, warningHigh: 48, criticalLow: 25, criticalHigh: 55 },
+      thermal: { baseline: 38, referenceTemperature: 38, amplitude: 13, period: 22, warningLow: 32, warningHigh: 48, criticalLow: 25, criticalHigh: 55, expansion: { prismMount: 0.00045, relayMount: 0.0007, frameShear: 0.0001, prismAngle: 0.0015 } },
       lock: { id: "balmer-lock", target: "hydrogen", objective: "Identify the Balmer-series absorption fingerprint.", difficulty: "Apprentice · broad match window", candidates: ["sodium", "hydrogen"] }
     },
     brassLedger: {
       index: 2, name: "THE BRASS LEDGER", captureWindow: 0.15, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
-      thermal: { baseline: 42, amplitude: 16, period: 19, warningLow: 32, warningHigh: 54, criticalLow: 27, criticalHigh: 61 },
+      thermal: { baseline: 42, referenceTemperature: 42, amplitude: 16, period: 19, warningLow: 32, warningHigh: 54, criticalLow: 27, criticalHigh: 61, expansion: { prismMount: 0.00055, relayMount: 0.0008, frameShear: 0.00012, prismAngle: 0.0018 } },
       lock: { id: "sodium-lock", target: "sodium", objective: "Resolve the closely spaced sodium D-line doublet.", difficulty: "Novice · doublet precision", candidates: ["helium", "sodium", "hydrogen"] }
     },
     heliumGallery: {
       index: 3, name: "THE HELIUM GALLERY", captureWindow: 0.13, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
-      thermal: { baseline: 46, amplitude: 20, period: 16, warningLow: 32, warningHigh: 60, criticalLow: 24, criticalHigh: 68 },
+      thermal: { baseline: 46, referenceTemperature: 46, amplitude: 20, period: 16, warningLow: 32, warningHigh: 60, criticalLow: 24, criticalHigh: 68, expansion: { prismMount: 0.00065, relayMount: 0.00095, frameShear: 0.00015, prismAngle: 0.0021 } },
       lock: { id: "helium-lock", target: "helium", objective: "Identify the neutral-helium line series.", difficulty: "Intermediate · eight-line pattern", candidates: ["lithium", "hydrogen", "helium", "sodium"] }
     },
     lithiumVault: {
       index: 4, name: "THE LITHIUM VAULT", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
-      thermal: { baseline: 50, amplitude: 23, period: 14, warningLow: 33, warningHigh: 66, criticalLow: 25, criticalHigh: 75 },
+      thermal: { baseline: 50, referenceTemperature: 50, amplitude: 23, period: 14, warningLow: 33, warningHigh: 66, criticalLow: 25, criticalHigh: 75, expansion: { prismMount: 0.00076, relayMount: 0.0011, frameShear: 0.00018, prismAngle: 0.0025 } },
       lock: { id: "lithium-lock", target: "lithium", objective: "Distinguish lithium's red and blue absorption lines.", difficulty: "Intermediate · wide spectral spread", candidates: ["aetherium", "helium", "lithium", "sodium"] }
     },
     aetheriumChamber: {
       index: 5, name: "THE AETHERIUM CHAMBER", captureWindow: 0.10, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
-      thermal: { baseline: 54, amplitude: 26, period: 12, warningLow: 34, warningHigh: 72, criticalLow: 26, criticalHigh: 82 },
+      thermal: { baseline: 54, referenceTemperature: 54, amplitude: 26, period: 12, warningLow: 34, warningHigh: 72, criticalLow: 26, criticalHigh: 82, expansion: { prismMount: 0.00088, relayMount: 0.00128, frameShear: 0.00022, prismAngle: 0.0029 } },
       lock: { id: "aetherium-lock", target: "aetherium", objective: "Recognize the first fictional element's archive signature.", difficulty: "Advanced · fictional reference", candidates: ["noctilucium", "lithium", "aetherium", "helium", "hydrogen"] }
     },
     noctiluciumVault: {
       index: 6, name: "THE NOCTILUCIUM VAULT", captureWindow: 0.085, gravity: 9.81, pendulumLength: 2.4, damping: 0.023,
-      thermal: { baseline: 58, amplitude: 29, period: 10, warningLow: 36, warningHigh: 77, criticalLow: 27, criticalHigh: 89 },
+      thermal: { baseline: 58, referenceTemperature: 58, amplitude: 29, period: 10, warningLow: 36, warningHigh: 77, criticalLow: 27, criticalHigh: 89, expansion: { prismMount: 0.00104, relayMount: 0.00152, frameShear: 0.00026, prismAngle: 0.0032 } },
       lock: { id: "noctilucium-lock", target: "noctilucium", objective: "Separate the noctilucium fingerprint from six references.", difficulty: "Expert · six spectral decoys", candidates: ["ferrumite", "sodium", "noctilucium", "aetherium", "lithium", "helium"] }
     },
     grandSpectroscope: {
       index: 7, name: "THE GRAND SPECTROSCOPE", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024,
-      thermal: { baseline: 62, amplitude: 32, period: 8, warningLow: 39, warningHigh: 81, criticalLow: 28, criticalHigh: 92 },
+      thermal: { baseline: 62, referenceTemperature: 62, amplitude: 32, period: 8, warningLow: 39, warningHigh: 81, criticalLow: 28, criticalHigh: 92, expansion: { prismMount: 0.0012, relayMount: 0.0018, frameShear: 0.00031, prismAngle: 0.0036 } },
       lock: { id: "ferrumite-lock", target: "ferrumite", objective: "Unlock the final fictional-element spectral seal.", difficulty: "Master · all seven references", candidates: ["ferrumite", "noctilucium", "aetherium", "lithium", "hydrogen", "helium", "sodium"] }
     }
   };
@@ -1412,6 +1413,7 @@
       this.elapsed = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = LEVELS.apprentice.thermal;
+      this.currentTemperature = this.thermalConfiguration.referenceTemperature;
       this.angle = 0;
       this.swingAngle = MAX_SWING;
       this.angularVelocity = 0;
@@ -1470,10 +1472,55 @@
       ];
     }
 
+    getThermallyAdjustedOpticalNodes() {
+      const { width, height } = this.renderer;
+      if (!width || !height) return this.opticalNodes.map((node) => ({ ...node }));
+      const thermal = this.thermalConfiguration;
+      const temperatureDelta = this.currentTemperature - thermal.referenceTemperature;
+      const { prismMount, relayMount, frameShear } = thermal.expansion;
+      const datumX = width / 2;
+      const datumY = height / 2;
+
+      return this.opticalNodes.map((node, index) => {
+        const baseX = node.x * width;
+        const baseY = node.y * height;
+        const relativeY = baseY - datumY;
+        const expansion = 1 + (index === 0 ? prismMount : relayMount) * temperatureDelta;
+
+        return {
+          x: (datumX + (baseX - datumX) * expansion + relativeY * frameShear * temperatureDelta) / width,
+          y: (datumY + relativeY * expansion) / height
+        };
+      });
+    }
+
+    setOpticalNodePosition(index, x, y) {
+      const { width, height } = this.renderer;
+      if (!width || !height) return;
+      const thermal = this.thermalConfiguration;
+      const temperatureDelta = this.currentTemperature - thermal.referenceTemperature;
+      const { prismMount, relayMount, frameShear } = thermal.expansion;
+      const datumX = width / 2;
+      const datumY = height / 2;
+      const expansion = 1 + (index === 0 ? prismMount : relayMount) * temperatureDelta;
+      const baseY = datumY + (y * height - datumY) / expansion;
+      const baseX = datumX + (x * width - datumX - (baseY - datumY) * frameShear * temperatureDelta) / expansion;
+      const node = this.opticalNodes[index];
+
+      node.x = Math.max(0.04, Math.min(0.96, baseX / width));
+      node.y = Math.max(0.08, Math.min(0.92, baseY / height));
+    }
+
+    getThermallyAdjustedPrismRotation() {
+      const temperatureDelta = this.currentTemperature - this.thermalConfiguration.referenceTemperature;
+      return this.prismRotation + temperatureDelta * this.thermalConfiguration.expansion.prismAngle;
+    }
+
     updateThermalMonitor() {
       const thermal = this.thermalConfiguration;
       const cycleAngle = (this.thermalElapsed / thermal.period) * TAU;
       const temperature = thermal.baseline + thermal.amplitude * Math.sin(cycleAngle);
+      this.currentTemperature = temperature;
       const changeRate = thermal.amplitude * (TAU / thermal.period) * Math.cos(cycleAngle);
       const phase = changeRate >= 0 ? "EXPANSION" : "CONTRACTION";
       let condition = "normal";
@@ -1487,10 +1534,10 @@
         warning = "CRITICAL HEAT · THERMAL STRAIN";
       } else if (temperature <= thermal.warningLow) {
         condition = "cold-warning";
-        warning = "LOW TEMPERATURE · CONTRACTION";
+        warning = "LOW TEMPERATURE · COMPONENTS CONTRACTED";
       } else if (temperature >= thermal.warningHigh) {
         condition = "warm-warning";
-        warning = "HIGH TEMPERATURE · EXPANSION";
+        warning = "HIGH TEMPERATURE · COMPONENTS EXPANDED";
       }
 
       const normalizedStrain = Math.abs(temperature - thermal.baseline) / thermal.amplitude;
@@ -1588,8 +1635,10 @@
       };
       const direction = this.angle + Math.PI / 2;
       const beamDirection = { x: Math.cos(direction), y: Math.sin(direction) };
-      const nodeA = { x: this.opticalNodes[0].x * width, y: this.opticalNodes[0].y * height };
-      const nodeB = { x: this.opticalNodes[1].x * width, y: this.opticalNodes[1].y * height };
+      const opticalNodes = this.getThermallyAdjustedOpticalNodes();
+      const prismRotation = this.getThermallyAdjustedPrismRotation();
+      const nodeA = { x: opticalNodes[0].x * width, y: opticalNodes[0].y * height };
+      const nodeB = { x: opticalNodes[1].x * width, y: opticalNodes[1].y * height };
       const targetAngle = this.targetAngle;
       const target = {
         x: pivotX + Math.sin(targetAngle) * length,
@@ -1616,7 +1665,7 @@
       const relayX = nodeB.x - nodeA.x;
       const relayY = nodeB.y - nodeA.y;
       const relayLength = Math.hypot(relayX, relayY);
-      const prismDirection = Math.atan2(relayY, relayX) + this.prismRotation;
+      const prismDirection = Math.atan2(relayY, relayX) + prismRotation;
 
       if (nodeAIntersection) {
         if (relayLength > 20) {
@@ -1629,7 +1678,7 @@
             : null;
 
           SPECTRUM.forEach((band) => {
-            const rayAngle = baseDirection + this.prismRotation + getDispersionAngle(band.wavelength);
+            const rayAngle = baseDirection + prismRotation + getDispersionAngle(band.wavelength);
             const rayDirection = { x: Math.cos(rayAngle), y: Math.sin(rayAngle) };
             const rayBoundary = rayToCanvasBoundary(nodeA, rayDirection, width, height);
             const nodeBIntersection = rayCircleIntersection(
@@ -1671,10 +1720,12 @@
       return {
         source,
         projection,
+        opticalNodes,
         nodeA,
         nodeB,
         target,
         prismDirection,
+        effectivePrismRotation: prismRotation,
         incomingAligned: Boolean(nodeAIntersection),
         nodeBHit,
         outputAligned,
@@ -1685,9 +1736,10 @@
 
     selectOpticalNodeAt(x, y) {
       const { width, height } = this.renderer;
+      const opticalNodes = this.getThermallyAdjustedOpticalNodes();
       let closestIndex = -1;
       let closestDistance = 24;
-      this.opticalNodes.forEach((node, index) => {
+      opticalNodes.forEach((node, index) => {
         const distance = Math.hypot(x - node.x * width, y - node.y * height);
         if (distance < closestDistance) {
           closestIndex = index;
@@ -1875,7 +1927,7 @@
       const alignment = this.traceOpticalPath();
       elements.incomingAlignment.textContent = alignment.incomingAligned ? "OK" : "SEEK";
       elements.redirectedAlignment.textContent = alignment.outputAligned ? "OK" : "SEEK";
-      elements.prismAngle.textContent = `${Math.round(this.prismRotation * 180 / Math.PI)}°`;
+      elements.prismAngle.textContent = `${(alignment.effectivePrismRotation * 180 / Math.PI).toFixed(1)}°`;
       const lightIntensity = this.getLightIntensity(timestamp);
       this.renderer.draw(
         timestamp,
@@ -1884,7 +1936,7 @@
         this.selectedNodeIndex,
         lightIntensity,
         this.pendulumLength,
-        this.opticalNodes,
+        alignment.opticalNodes,
         this.selectedOpticalNodeIndex,
         alignment
       );
@@ -1985,9 +2037,11 @@
   canvas.addEventListener("pointermove", (event) => {
     if (draggedOpticalNodeIndex < 0) return;
     const bounds = canvas.getBoundingClientRect();
-    const node = game.opticalNodes[draggedOpticalNodeIndex];
-    node.x = Math.max(0.04, Math.min(0.96, (event.clientX - bounds.left) / bounds.width));
-    node.y = Math.max(0.08, Math.min(0.92, (event.clientY - bounds.top) / bounds.height));
+    game.setOpticalNodePosition(
+      draggedOpticalNodeIndex,
+      (event.clientX - bounds.left) / bounds.width,
+      (event.clientY - bounds.top) / bounds.height
+    );
   });
   const endOpticalNodeDrag = (event) => {
     draggedOpticalNodeIndex = -1;
