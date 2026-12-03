@@ -29,7 +29,21 @@
     feedback: document.querySelector("#feedback"),
     noteSlots: [...document.querySelectorAll(".note-slot")],
     noteProgress: document.querySelector("#note-slots"),
-    currentLevel: document.querySelector("#current-level-name")
+    currentLevel: document.querySelector("#current-level-name"),
+    spectrumDifficulty: document.querySelector("#spectrum-difficulty"),
+    spectrumProgress: document.querySelector("#spectrum-progress"),
+    sampleSpectrum: document.querySelector("#sample-spectrum"),
+    sampleLineCount: document.querySelector("#sample-line-count"),
+    sampleWavelengths: document.querySelector("#sample-wavelengths"),
+    referenceLabel: document.querySelector("#reference-label"),
+    referenceSpectrum: document.querySelector("#reference-spectrum"),
+    referenceWavelengths: document.querySelector("#reference-wavelengths"),
+    spectrumResult: document.querySelector("#spectrum-result"),
+    wavelengthComparison: document.querySelector("#wavelength-comparison"),
+    comparisonRows: document.querySelector("#comparison-rows"),
+    elementOptions: document.querySelector("#element-options"),
+    availableElementCount: document.querySelector("#available-element-count"),
+    fictionalNote: document.querySelector("#fictional-note")
   };
 
   const TAU = Math.PI * 2;
@@ -51,10 +65,21 @@
   const PRISM_DISPERSION_SCALE = 25;
   const PRISM_STEERING_LIMIT = 0.4;
   const LEVELS = {
-    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018 },
-    artisan: { name: "THE ARTISAN", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.8, damping: 0.021 },
-    master: { name: "THE HOROLOGER", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024 }
+    apprentice: { name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018, spectrumElements: ["hydrogen", "sodium"] },
+    artisan: { name: "THE ARTISAN", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.8, damping: 0.021, spectrumElements: ["hydrogen", "sodium", "helium", "lithium"] },
+    master: { name: "THE HOROLOGER", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024, spectrumElements: ["hydrogen", "sodium", "helium", "lithium", "aetherium", "noctilucium"] }
   };
+  const ELEMENTS = {
+    hydrogen: { name: "Hydrogen", symbol: "H", family: "Balmer series", wavelengths: [397.007, 410.174, 434.047, 486.135, 656.281] },
+    sodium: { name: "Sodium", symbol: "Na", family: "D-line doublet", wavelengths: [588.995, 589.592] },
+    helium: { name: "Helium", symbol: "He", family: "Neutral helium", wavelengths: [388.865, 402.619, 447.148, 471.314, 492.193, 501.568, 587.562, 667.815] },
+    lithium: { name: "Lithium", symbol: "Li", family: "Neutral lithium", wavelengths: [413.257, 460.289, 610.354, 670.776] },
+    aetherium: { name: "Aetherium", symbol: "Ae", family: "Fictional · archive series", wavelengths: [418.32, 532.74, 641.08], fictional: true },
+    noctilucium: { name: "Noctilucium", symbol: "Nl", family: "Fictional · archive series", wavelengths: [396.8, 455.2, 602.8, 688.1], fictional: true }
+  };
+  const WAVELENGTH_MIN = 380;
+  const WAVELENGTH_MAX = 700;
+  const WAVELENGTH_TOLERANCE = 0.75;
 
   function getDispersionAngle(wavelength) {
     const wavelengthMicrons = wavelength / 1000;
@@ -66,6 +91,26 @@
 
   function angleDifference(from, to) {
     return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  }
+
+  function compareWavelengthLines(sampleLines, referenceLines) {
+    const lineCount = Math.max(sampleLines.length, referenceLines.length);
+    const comparisons = Array.from({ length: lineCount }, (_, index) => {
+      const sample = sampleLines[index];
+      const reference = referenceLines[index];
+      const difference = sample === undefined || reference === undefined ? null : sample - reference;
+      return {
+        sample,
+        reference,
+        difference,
+        aligned: difference !== null && Math.abs(difference) <= WAVELENGTH_TOLERANCE
+      };
+    });
+
+    return {
+      comparisons,
+      isMatch: sampleLines.length === referenceLines.length && comparisons.every((line) => line.aligned)
+    };
   }
 
   function rayCircleIntersection(origin, direction, center, radius, maxDistance) {
@@ -190,6 +235,178 @@
       gain.connect(this.audioContext.destination);
       oscillator.start(now);
       oscillator.stop(now + duration);
+    }
+  }
+
+  class AbsorptionSpectrumPuzzle {
+    constructor(sound) {
+      this.sound = sound;
+      this.elements = [];
+      this.sampleIndex = 0;
+      this.advanceTimer = 0;
+      this.renderWavelengthAxis();
+    }
+
+    renderWavelengthAxis() {
+      for (const axis of [document.querySelector("#sample-wavelength-axis"), document.querySelector("#reference-wavelength-axis")]) {
+        const fragment = document.createDocumentFragment();
+        for (let wavelength = WAVELENGTH_MIN; wavelength <= WAVELENGTH_MAX; wavelength += 40) {
+          const tick = document.createElement("span");
+          tick.className = "axis-tick";
+          tick.style.left = `${((wavelength - WAVELENGTH_MIN) / (WAVELENGTH_MAX - WAVELENGTH_MIN)) * 100}%`;
+          tick.textContent = String(wavelength);
+          fragment.append(tick);
+        }
+        axis.replaceChildren(fragment);
+      }
+    }
+
+    start(level) {
+      window.clearTimeout(this.advanceTimer);
+      this.elements = level.spectrumElements.map((id) => ({ id, ...ELEMENTS[id] }));
+      this.sampleIndex = 0;
+      elements.spectrumDifficulty.textContent = level === LEVELS.apprentice
+        ? "FOUNDATION SPECIMENS"
+        : level === LEVELS.artisan ? "ADVANCED SPECIMENS" : "MASTER ARCHIVE · FICTIONAL LINES INCLUDED";
+      elements.availableElementCount.textContent = `${String(this.elements.length).padStart(2, "0")} REFERENCES`;
+      elements.fictionalNote.hidden = level !== LEVELS.master;
+      this.renderOptions();
+      this.renderSample();
+    }
+
+    renderOptions() {
+      const fragment = document.createDocumentFragment();
+      this.elements.forEach((element, index) => {
+        const button = document.createElement("button");
+        button.className = "element-option";
+        button.type = "button";
+        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", `Compare ${element.name}, ${element.family}, ${element.wavelengths.length} reference lines`);
+        button.innerHTML = `<span class="element-symbol">${element.symbol}</span><span class="element-option-copy"><strong>${element.name}</strong><small>${element.family}</small></span><span class="element-option-lines">${String(element.wavelengths.length).padStart(2, "0")} LINES</span>`;
+        button.addEventListener("click", () => this.checkCandidate(index));
+        fragment.append(button);
+      });
+      elements.elementOptions.replaceChildren(fragment);
+    }
+
+    renderSpectrum(track, wavelengths, lineStates = []) {
+      const fragment = document.createDocumentFragment();
+      wavelengths.forEach((wavelength, index) => {
+        const marker = document.createElement("span");
+        marker.className = "spectrum-marker";
+        if (lineStates[index] === true) marker.classList.add("is-aligned");
+        if (lineStates[index] === false) marker.classList.add("is-misaligned");
+        marker.style.left = `${((wavelength - WAVELENGTH_MIN) / (WAVELENGTH_MAX - WAVELENGTH_MIN)) * 100}%`;
+        marker.title = `${wavelength.toFixed(3)} nm`;
+        marker.setAttribute("aria-label", `Absorption line at ${wavelength.toFixed(3)} nanometres`);
+        fragment.append(marker);
+      });
+      track.replaceChildren(fragment);
+      track.setAttribute("aria-label", wavelengths.length
+        ? `Absorption spectrum with dark lines at ${wavelengths.map((wavelength) => `${wavelength.toFixed(3)} nanometres`).join(", ")}`
+        : "Select an element to display its reference spectrum");
+    }
+
+    renderWavelengthList(container, wavelengths) {
+      const fragment = document.createDocumentFragment();
+      wavelengths.forEach((wavelength, index) => {
+        const line = document.createElement("span");
+        line.className = "wavelength-chip";
+        line.textContent = `L${index + 1} · ${wavelength.toFixed(3)} nm`;
+        fragment.append(line);
+      });
+      container.replaceChildren(fragment);
+    }
+
+    renderSample() {
+      const target = this.elements[this.sampleIndex];
+      elements.spectrumProgress.textContent = `${String(this.sampleIndex).padStart(2, "0")} / ${String(this.elements.length).padStart(2, "0")}`;
+      elements.sampleLineCount.textContent = `${String(target.wavelengths.length).padStart(2, "0")} ABSORPTION LINES`;
+      this.renderSpectrum(elements.sampleSpectrum, target.wavelengths);
+      this.renderWavelengthList(elements.sampleWavelengths, target.wavelengths);
+      elements.referenceLabel.textContent = "SELECT AN ELEMENT";
+      this.renderSpectrum(elements.referenceSpectrum, []);
+      elements.referenceWavelengths.replaceChildren();
+      elements.wavelengthComparison.hidden = true;
+      elements.spectrumResult.className = "comparison-result";
+      elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">◎</span><span>Match the measured sample wavelengths against a reference element.</span>';
+      elements.elementOptions.querySelectorAll(".element-option").forEach((button) => {
+        button.disabled = false;
+        button.classList.remove("is-correct", "is-incorrect");
+        button.setAttribute("aria-pressed", "false");
+      });
+    }
+
+    checkCandidate(index) {
+      if (this.sampleIndex >= this.elements.length) return;
+      const candidate = this.elements[index];
+      if (!candidate) return;
+      const sample = this.elements[this.sampleIndex];
+      const result = compareWavelengthLines(sample.wavelengths, candidate.wavelengths);
+
+      elements.elementOptions.querySelectorAll(".element-option").forEach((button, buttonIndex) => {
+        button.setAttribute("aria-pressed", String(buttonIndex === index));
+        button.classList.toggle("is-correct", buttonIndex === index && result.isMatch);
+        button.classList.toggle("is-incorrect", buttonIndex === index && !result.isMatch);
+      });
+      elements.referenceLabel.textContent = `${candidate.symbol} · ${candidate.name.toUpperCase()}`;
+      this.renderSpectrum(elements.referenceSpectrum, candidate.wavelengths);
+      this.renderWavelengthList(elements.referenceWavelengths, candidate.wavelengths);
+      this.renderComparisonTable(result.comparisons);
+      elements.wavelengthComparison.hidden = false;
+
+      if (result.isMatch) {
+        elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = true; });
+        this.renderSpectrum(elements.sampleSpectrum, sample.wavelengths, result.comparisons.map(() => true));
+        elements.spectrumResult.className = "comparison-result is-correct";
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${sample.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
+        this.soundChime();
+        this.advanceTimer = window.setTimeout(() => this.advance(), 1200);
+      } else {
+        this.renderSpectrum(elements.sampleSpectrum, sample.wavelengths, result.comparisons.map((line) => line.aligned));
+        const alignedCount = result.comparisons.filter((line) => line.aligned).length;
+        elements.spectrumResult.className = "comparison-result is-incorrect";
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">×</span><span>NOT A MATCH · ${alignedCount} OF ${sample.wavelengths.length} SAMPLE LINES ALIGN. Check the wavelength deltas and try another element.</span>`;
+      }
+    }
+
+    renderComparisonTable(comparisons) {
+      const fragment = document.createDocumentFragment();
+      comparisons.forEach((line, index) => {
+        const row = document.createElement("tr");
+        row.className = line.aligned ? "is-aligned" : "is-misaligned";
+        const values = [
+          `LINE ${String(index + 1).padStart(2, "0")}`,
+          line.sample === undefined ? "—" : line.sample.toFixed(3),
+          line.reference === undefined ? "—" : line.reference.toFixed(3),
+          line.difference === null ? "—" : `${line.difference > 0 ? "+" : ""}${line.difference.toFixed(3)}`,
+          line.aligned ? "ALIGNED" : line.difference === null ? "NO LINE" : "OFFSET"
+        ];
+        values.forEach((value, cellIndex) => {
+          const cell = document.createElement(cellIndex === 0 ? "th" : "td");
+          if (cellIndex === 0) cell.scope = "row";
+          cell.textContent = value;
+          row.append(cell);
+        });
+        fragment.append(row);
+      });
+      elements.comparisonRows.replaceChildren(fragment);
+    }
+
+    advance() {
+      this.sampleIndex += 1;
+      if (this.sampleIndex === this.elements.length) {
+        elements.spectrumProgress.textContent = `${String(this.elements.length).padStart(2, "0")} / ${String(this.elements.length).padStart(2, "0")}`;
+        elements.spectrumResult.className = "comparison-result is-complete";
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ARCHIVE RESTORED · ${this.elements.length} absorption patterns correctly identified.</span>`;
+        elements.elementOptions.querySelectorAll(".element-option").forEach((button) => { button.disabled = true; });
+        return;
+      }
+      this.renderSample();
+    }
+
+    soundChime() {
+      this.sound.play(NOTES[Math.min(this.sampleIndex, NOTES.length - 1)]);
     }
   }
 
@@ -1067,6 +1284,7 @@
     constructor(renderer, sound) {
       this.renderer = renderer;
       this.sound = sound;
+      this.spectrumPuzzle = new AbsorptionSpectrumPuzzle(sound);
       this.running = false;
       this.elapsed = 0;
       this.angle = 0;
@@ -1155,6 +1373,7 @@
       this.gravity = level.gravity;
       this.angularDamping = level.damping;
       this.captureWindow = level.captureWindow;
+      this.spectrumPuzzle.start(level);
       this.notes = 0;
       this.streak = 0;
       this.lastCapture = -Infinity;

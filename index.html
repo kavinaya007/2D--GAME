@@ -45,7 +45,7 @@
           <div class="intro-copy">
             <p class="eyebrow"><span class="eyebrow-line"></span> AN INSTRUMENT OF IMPOSSIBLE TUNES</p>
             <h1 id="game-title" class="menu-title">Pendulum-Chime<br><em>Spectroscope</em></h1>
-            <p class="intro-description">An old observatory. A clockwork pendulum. Two optical nodes to align, and three lost notes waiting to be found.</p>
+            <p class="intro-description">An old observatory. A clockwork pendulum, a prism to calibrate, and a spectral archive of lost elements waiting to be identified.</p>
             <div class="menu-actions">
               <button class="button button-primary" id="start-button" type="button">
                 <span>Start Game</span>
@@ -69,27 +69,27 @@
         <div class="screen-heading">
           <p class="eyebrow"><span class="eyebrow-line"></span> CHOOSE YOUR CALIBRATION</p>
           <h1 id="level-title">Select a <em>level</em></h1>
-          <p class="screen-description">Each clockwork trial changes the pendulum's pace and the precision needed to route light through the spectroscope.</p>
+          <p class="screen-description">Each clockwork trial changes the pendulum's pace and expands the wavelength references in the absorption archive.</p>
         </div>
         <div class="level-grid">
           <button class="level-card is-selected" type="button" data-level="apprentice" aria-pressed="true">
             <span class="level-number">01 <span>· OPEN</span></span>
             <span class="level-card-title">The Apprentice</span>
-            <span class="level-card-copy">A gentle swing and a generous resonance window. Align both optical nodes to find your rhythm.</span>
+            <span class="level-card-copy">A gentle swing, a generous resonance window, and two familiar element spectra to identify.</span>
             <span class="level-card-meta">WIDE WINDOW <span>✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
           <button class="level-card" type="button" data-level="artisan" aria-pressed="false">
             <span class="level-number">02 <span>· OPEN</span></span>
             <span class="level-card-title">The Artisan</span>
-            <span class="level-card-copy">A quicker pendulum and a narrower resonance window ask for a steadier hand.</span>
+            <span class="level-card-copy">A quicker pendulum, a narrower resonance window, and four reference spectra to compare.</span>
             <span class="level-card-meta">STEADY HAND <span>✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
           <button class="level-card" type="button" data-level="master" aria-pressed="false">
             <span class="level-number">03 <span>· OPEN</span></span>
             <span class="level-card-title">The Horologist</span>
-            <span class="level-card-copy">A swift swing and a fine optical alignment: guide each ray to its lock.</span>
+            <span class="level-card-copy">A swift swing, precise optical alignment, and fictional spectra hidden among six targets.</span>
             <span class="level-card-meta">FINE PRECISION <span>✦✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
@@ -106,8 +106,9 @@
         <ol class="instruction-list">
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
           <li><span class="instruction-number">02</span><div><h2>Calibrate the instrument</h2><p>Hold <kbd>A</kbd>/<kbd>D</kbd> to rotate the pendulum. Drag optical nodes A and B, or select one and use <kbd>W</kbd>/<kbd>S</kbd> and <kbd>←</kbd>/<kbd>→</kbd> to position it. Hold <kbd>Q</kbd>/<kbd>E</kbd> to rotate the prism.</p></div><span class="instruction-mark">◈</span></li>
-          <li><span class="instruction-number">03</span><div><h2>Route the spectrum</h2><p>Click a lock on the pendulum arc, guide the white beam into the prism at node A, and turn the prism to send a separated colour through node B and into the lock. Press <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
-          <li><span class="instruction-number">04</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
+          <li><span class="instruction-number">03</span><div><h2>Identify the elements</h2><p>Read the sample's dark absorption lines in nanometres, then compare them with each reference spectrum. A match is accepted only when every programmed line is within ±0.75 nm; incorrect choices show their wavelength offsets without advancing the archive.</p></div><span class="instruction-mark">λ</span></li>
+          <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Click a lock on the pendulum arc, guide the white beam into the prism at node A, and turn the prism to send a separated colour through node B and into the lock. Press <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">05</span><div><h2>Restore the melody</h2><p>Capture all three notes. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
           <button class="button button-primary" id="instructions-play" type="button"><span>Begin the field study</span><span aria-hidden="true">↗</span></button>
@@ -193,6 +194,72 @@
             <span class="spectrum-indigo"><i></i>INDIGO <small>445 NM</small></span>
             <span class="spectrum-violet"><i></i>VIOLET <small>400 NM</small></span>
           </div>
+
+          <section class="absorption-lab" aria-labelledby="absorption-title">
+            <header class="lab-heading">
+              <div>
+                <p class="panel-kicker">THE SPECTRAL ARCHIVE · <span id="spectrum-difficulty">FOUNDATION SPECIMENS</span></p>
+                <h3 id="absorption-title">Read the absorption lines</h3>
+                <p class="lab-description">Identify the element by comparing its measured dark lines with the reference wavelengths.</p>
+              </div>
+              <div class="lab-progress" aria-live="polite">
+                <span class="info-label">SPECIMENS IDENTIFIED</span>
+                <strong id="spectrum-progress">00 / 02</strong>
+              </div>
+            </header>
+
+            <div class="spectrum-comparison">
+              <section class="spectrum-specimen" aria-labelledby="sample-spectrum-title">
+                <div class="specimen-heading">
+                  <span id="sample-spectrum-title">UNKNOWN SAMPLE</span>
+                  <span id="sample-line-count">— ABSORPTION LINES</span>
+                </div>
+                <div class="spectrum-scroll">
+                  <div class="spectrum-track" id="sample-spectrum" role="img" aria-label="Unknown absorption spectrum"></div>
+                  <div class="wavelength-axis" id="sample-wavelength-axis" aria-hidden="true"></div>
+                </div>
+                <div class="measured-lines" id="sample-wavelengths" aria-label="Measured absorption wavelengths"></div>
+              </section>
+
+              <section class="spectrum-specimen reference-specimen" aria-labelledby="reference-spectrum-title">
+                <div class="specimen-heading">
+                  <span id="reference-spectrum-title">REFERENCE COMPARISON</span>
+                  <span id="reference-label">SELECT AN ELEMENT</span>
+                </div>
+                <div class="spectrum-scroll">
+                  <div class="spectrum-track reference-track" id="reference-spectrum" role="img" aria-label="Select an element to display its reference spectrum"></div>
+                  <div class="wavelength-axis" id="reference-wavelength-axis" aria-hidden="true"></div>
+                </div>
+                <div class="measured-lines reference-lines" id="reference-wavelengths" aria-label="Reference wavelengths"></div>
+              </section>
+            </div>
+
+            <div class="comparison-result" id="spectrum-result" role="status" aria-live="polite">
+              <span class="comparison-result-icon" aria-hidden="true">◎</span>
+              <span>Select a reference element to compare the line positions in nanometres.</span>
+            </div>
+            <div class="wavelength-comparison" id="wavelength-comparison" hidden>
+              <div class="comparison-heading">
+                <span>LINE-BY-LINE WAVELENGTH CHECK</span>
+                <span>ACCEPTED TOLERANCE: ±0.75 NM</span>
+              </div>
+              <div class="comparison-table-wrap">
+                <table class="comparison-table">
+                  <thead><tr><th scope="col">LINE</th><th scope="col">SAMPLE (NM)</th><th scope="col">REFERENCE (NM)</th><th scope="col">Δ (NM)</th><th scope="col">ALIGNMENT</th></tr></thead>
+                  <tbody id="comparison-rows"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="element-picker">
+              <div class="picker-heading">
+                <span>REFERENCE ELEMENTS</span>
+                <span id="available-element-count">—</span>
+              </div>
+              <div class="element-options" id="element-options" role="group" aria-label="Choose an element reference"></div>
+            </div>
+            <div class="fictional-note" id="fictional-note" hidden>Advanced archive includes fictional elements with deliberately invented wavelength data.</div>
+          </section>
 
           <div class="game-info">
             <div class="info-block objective-block">
