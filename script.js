@@ -19,6 +19,16 @@
     rotation: document.querySelector("#rotation-readout"),
     velocity: document.querySelector("#velocity-readout"),
     length: document.querySelector("#length-readout"),
+    thermalMonitor: document.querySelector("#thermal-monitor"),
+    temperatureGauge: document.querySelector("#temperature-gauge"),
+    temperatureValue: document.querySelector("#temperature-value"),
+    temperatureRate: document.querySelector("#temperature-rate-value"),
+    thermalPhase: document.querySelector("#thermal-phase"),
+    thermalWarning: document.querySelector("#thermal-warning"),
+    thermalWarningText: document.querySelector("#thermal-warning-text"),
+    thermalProfile: document.querySelector("#thermal-profile"),
+    mechanicalStability: document.querySelector("#mechanical-stability"),
+    stabilityFill: document.querySelector("#stability-fill"),
     streak: document.querySelector("#streak-readout"),
     sound: document.querySelector("#sound-toggle"),
     soundLabel: document.querySelector("#sound-label"),
@@ -75,30 +85,37 @@
   const LEVELS = {
     apprentice: {
       index: 1, name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
+      thermal: { baseline: 38, amplitude: 13, period: 22, warningLow: 32, warningHigh: 48, criticalLow: 25, criticalHigh: 55 },
       lock: { id: "balmer-lock", target: "hydrogen", objective: "Identify the Balmer-series absorption fingerprint.", difficulty: "Apprentice · broad match window", candidates: ["sodium", "hydrogen"] }
     },
     brassLedger: {
       index: 2, name: "THE BRASS LEDGER", captureWindow: 0.15, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
+      thermal: { baseline: 42, amplitude: 16, period: 19, warningLow: 32, warningHigh: 54, criticalLow: 27, criticalHigh: 61 },
       lock: { id: "sodium-lock", target: "sodium", objective: "Resolve the closely spaced sodium D-line doublet.", difficulty: "Novice · doublet precision", candidates: ["helium", "sodium", "hydrogen"] }
     },
     heliumGallery: {
       index: 3, name: "THE HELIUM GALLERY", captureWindow: 0.13, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
+      thermal: { baseline: 46, amplitude: 20, period: 16, warningLow: 32, warningHigh: 60, criticalLow: 24, criticalHigh: 68 },
       lock: { id: "helium-lock", target: "helium", objective: "Identify the neutral-helium line series.", difficulty: "Intermediate · eight-line pattern", candidates: ["lithium", "hydrogen", "helium", "sodium"] }
     },
     lithiumVault: {
       index: 4, name: "THE LITHIUM VAULT", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
+      thermal: { baseline: 50, amplitude: 23, period: 14, warningLow: 33, warningHigh: 66, criticalLow: 25, criticalHigh: 75 },
       lock: { id: "lithium-lock", target: "lithium", objective: "Distinguish lithium's red and blue absorption lines.", difficulty: "Intermediate · wide spectral spread", candidates: ["aetherium", "helium", "lithium", "sodium"] }
     },
     aetheriumChamber: {
       index: 5, name: "THE AETHERIUM CHAMBER", captureWindow: 0.10, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
+      thermal: { baseline: 54, amplitude: 26, period: 12, warningLow: 34, warningHigh: 72, criticalLow: 26, criticalHigh: 82 },
       lock: { id: "aetherium-lock", target: "aetherium", objective: "Recognize the first fictional element's archive signature.", difficulty: "Advanced · fictional reference", candidates: ["noctilucium", "lithium", "aetherium", "helium", "hydrogen"] }
     },
     noctiluciumVault: {
       index: 6, name: "THE NOCTILUCIUM VAULT", captureWindow: 0.085, gravity: 9.81, pendulumLength: 2.4, damping: 0.023,
+      thermal: { baseline: 58, amplitude: 29, period: 10, warningLow: 36, warningHigh: 77, criticalLow: 27, criticalHigh: 89 },
       lock: { id: "noctilucium-lock", target: "noctilucium", objective: "Separate the noctilucium fingerprint from six references.", difficulty: "Expert · six spectral decoys", candidates: ["ferrumite", "sodium", "noctilucium", "aetherium", "lithium", "helium"] }
     },
     grandSpectroscope: {
       index: 7, name: "THE GRAND SPECTROSCOPE", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024,
+      thermal: { baseline: 62, amplitude: 32, period: 8, warningLow: 39, warningHigh: 81, criticalLow: 28, criticalHigh: 92 },
       lock: { id: "ferrumite-lock", target: "ferrumite", objective: "Unlock the final fictional-element spectral seal.", difficulty: "Master · all seven references", candidates: ["ferrumite", "noctilucium", "aetherium", "lithium", "hydrogen", "helium", "sodium"] }
     }
   };
@@ -1393,6 +1410,8 @@
       this.spectrumPuzzle = new AbsorptionSpectrumPuzzle(sound);
       this.running = false;
       this.elapsed = 0;
+      this.thermalElapsed = 0;
+      this.thermalConfiguration = LEVELS.apprentice.thermal;
       this.angle = 0;
       this.swingAngle = MAX_SWING;
       this.angularVelocity = 0;
@@ -1426,6 +1445,7 @@
       this.lastCapture = -Infinity;
       this.feedbackTimer = 0;
       this.lastFrame = 0;
+      this.updateThermalMonitor();
       this.animate = this.animate.bind(this);
       this.animate(0);
     }
@@ -1450,10 +1470,59 @@
       ];
     }
 
+    updateThermalMonitor() {
+      const thermal = this.thermalConfiguration;
+      const cycleAngle = (this.thermalElapsed / thermal.period) * TAU;
+      const temperature = thermal.baseline + thermal.amplitude * Math.sin(cycleAngle);
+      const changeRate = thermal.amplitude * (TAU / thermal.period) * Math.cos(cycleAngle);
+      const phase = changeRate >= 0 ? "EXPANSION" : "CONTRACTION";
+      let condition = "normal";
+      let warning = "NOMINAL · MECHANISM STABLE";
+
+      if (temperature <= thermal.criticalLow) {
+        condition = "critical-cold";
+        warning = "CRITICAL COLD · THERMAL STRAIN";
+      } else if (temperature >= thermal.criticalHigh) {
+        condition = "critical-hot";
+        warning = "CRITICAL HEAT · THERMAL STRAIN";
+      } else if (temperature <= thermal.warningLow) {
+        condition = "cold-warning";
+        warning = "LOW TEMPERATURE · CONTRACTION";
+      } else if (temperature >= thermal.warningHigh) {
+        condition = "warm-warning";
+        warning = "HIGH TEMPERATURE · EXPANSION";
+      }
+
+      const normalizedStrain = Math.abs(temperature - thermal.baseline) / thermal.amplitude;
+      const normalizedRate = Math.abs(changeRate) / (thermal.amplitude * TAU / thermal.period);
+      const stability = Math.round(Math.max(0, Math.min(100, 100 - normalizedStrain * 34 - normalizedRate * 18)));
+      const gaugeProgress = Math.max(0, Math.min(1, (temperature - 20) / 80));
+
+      elements.thermalMonitor.dataset.condition = condition;
+      elements.temperatureGauge.style.setProperty("--gauge-angle", `${gaugeProgress * 270}deg`);
+      elements.temperatureGauge.setAttribute("aria-label", `Engine temperature ${temperature.toFixed(1)} degrees Celsius`);
+      elements.temperatureValue.textContent = temperature.toFixed(1);
+      elements.temperatureRate.textContent = `${changeRate >= 0 ? "+" : ""}${changeRate.toFixed(1)}`;
+      elements.thermalPhase.textContent = phase;
+      if (elements.thermalWarningText.textContent !== warning) {
+        elements.thermalWarningText.textContent = warning;
+      }
+      const profile = `CYCLE · ${thermal.period} SECONDS`;
+      if (elements.thermalProfile.textContent !== profile) {
+        elements.thermalProfile.textContent = profile;
+      }
+      elements.mechanicalStability.textContent = `${stability}%`;
+      elements.stabilityFill.style.width = `${stability}%`;
+      elements.stabilityFill.parentElement.setAttribute("aria-valuenow", String(stability));
+    }
+
     start(level) {
       this.running = true;
       this.paused = false;
       this.elapsed = 0;
+      this.thermalElapsed = 0;
+      this.thermalConfiguration = level.thermal;
+      this.updateThermalMonitor();
       this.swingAngle = MAX_SWING;
       this.pendulumLength = level.pendulumLength;
       this.angularVelocity = 0;
@@ -1770,6 +1839,10 @@
     animate(timestamp) {
       const delta = this.lastFrame ? Math.min((timestamp - this.lastFrame) / 1000, 0.05) : 0;
       this.lastFrame = timestamp;
+      if (this.running || this.paused) {
+        this.thermalElapsed += delta;
+        this.updateThermalMonitor();
+      }
       if (this.running) {
         this.elapsed += delta;
         this.updateControls(delta);

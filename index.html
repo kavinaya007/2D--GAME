@@ -202,6 +202,43 @@
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
           </div>
 
+          <section class="thermal-monitor" id="thermal-monitor" data-condition="normal" aria-label="Mechanical temperature monitor">
+            <div class="temperature-gauge" id="temperature-gauge" role="img" aria-label="Engine temperature 38 degrees Celsius">
+              <div class="temperature-gauge-core">
+                <span id="temperature-value">38.0</span><small>°C</small>
+              </div>
+            </div>
+            <div class="thermal-monitor-content">
+              <div class="thermal-monitor-heading">
+                <div>
+                  <p class="thermal-kicker">MECHANICAL THERMAL SYSTEM</p>
+                  <p class="thermal-profile" id="thermal-profile">CYCLE · 22 SECONDS</p>
+                </div>
+                <div class="thermal-warning" id="thermal-warning" role="status" aria-live="polite">
+                  <span class="thermal-status-light" aria-hidden="true"></span>
+                  <span id="thermal-warning-text">NOMINAL · MECHANISM STABLE</span>
+                </div>
+              </div>
+              <div class="thermal-readouts">
+                <div class="thermal-readout">
+                  <span class="thermal-label">TEMPERATURE CHANGE</span>
+                  <strong><span id="temperature-rate-value">+0.0</span> <small>°C/S</small></strong>
+                </div>
+                <div class="thermal-readout thermal-phase-readout">
+                  <span class="thermal-label">THERMAL PHASE</span>
+                  <strong id="thermal-phase">EXPANSION</strong>
+                </div>
+                <div class="thermal-readout thermal-stability-readout">
+                  <span class="thermal-label">MECHANICAL STABILITY</span>
+                  <strong id="mechanical-stability">100%</strong>
+                </div>
+              </div>
+              <div class="stability-track" role="meter" aria-label="Mechanical stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <span id="stability-fill"></span>
+              </div>
+            </div>
+          </section>
+
           <div class="controls-hud" aria-label="Available game controls">
             <span><kbd>A</kbd><kbd>D</kbd> ROTATE PENDULUM</span>
             <span><kbd>W</kbd><kbd>S</kbd><kbd>←</kbd><kbd>→</kbd> MOVE SELECTED NODE</span>
