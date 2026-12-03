@@ -27,7 +27,7 @@
         </span>
       </a>
       <div class="topbar-right">
-        <span class="chapter-label"><span class="live-dot"></span> FIELD STUDY <b>NO. 07</b></span>
+        <span class="chapter-label"><span class="live-dot"></span> FIELD STUDY <b>NO. 10</b></span>
         <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn sound on">
           <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10v4h4l5 4V6l-5 4H4Z"></path>
@@ -45,7 +45,7 @@
           <div class="intro-copy">
             <p class="eyebrow"><span class="eyebrow-line"></span> AN INSTRUMENT OF IMPOSSIBLE TUNES</p>
             <h1 id="game-title" class="menu-title">Pendulum-Chime<br><em>Spectroscope</em></h1>
-            <p class="intro-description">An old observatory. Seven elemental locks, each sealed by a distinct absorption pattern. Read the wavelengths, identify the element, and open the archive.</p>
+            <p class="intro-description">An old observatory. Ten elemental locks, each sealed by a distinct absorption pattern. Read the wavelengths, identify the element, and open the archive.</p>
             <div class="menu-actions">
               <button class="button button-primary" id="start-button" type="button">
                 <span>Start Adventure</span>
@@ -69,7 +69,7 @@
         <div class="screen-heading">
           <p class="eyebrow"><span class="eyebrow-line"></span> THE CLOCKMAKER'S SECRET · FIELD STUDY</p>
           <h1 id="level-title">Select a <em>level</em></h1>
-          <p class="screen-description">Begin with three guided instrument lessons, then decode absorption lines and discover thermal drift. Complete each objective to unlock the next level.</p>
+          <p class="screen-description">Begin with five guided instrument lessons, then master elemental locks, moving weights, and thermal drift. Complete each objective to unlock the next level.</p>
         </div>
         <div class="level-grid">
           <button class="level-card is-selected" type="button" data-level="apprentice" aria-pressed="true">
@@ -109,16 +109,37 @@
           </button>
           <button class="level-card" type="button" data-level="noctiluciumVault" aria-pressed="false">
             <span class="level-number">06 <span>· SEALED</span></span>
-            <span class="level-card-title">The Noctilucium Vault</span>
-            <span class="level-card-copy">Separate a second fictional fingerprint from six reference spectra.</span>
-            <span class="level-card-meta">SIX SPECTRAL DECOYS <span>✦✦✦</span></span>
+            <span class="level-card-title">The Unstable Pendulum</span>
+            <span class="level-card-copy">Track two pendulums with different swing speeds and decode Noctilucium's four-line signature.</span>
+            <span class="level-card-meta">TWO SWING PERIODS · NOCTILUCIUM <span>✦✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
           <button class="level-card" type="button" data-level="grandSpectroscope" aria-pressed="false">
             <span class="level-number">07 <span>· SEALED</span></span>
-            <span class="level-card-title">The Grand Spectroscope</span>
-            <span class="level-card-copy">Open the final Ferrumite lock against every known and fictional reference.</span>
-            <span class="level-card-meta">ALL SEVEN REFERENCES <span>✦✦✦✦</span></span>
+            <span class="level-card-title">Double Dispersion</span>
+            <span class="level-card-copy">Split and redirect multiple colour paths through two prisms to identify Ferrumite.</span>
+            <span class="level-card-meta">TWO PRISMS · MULTIPLE PATHS <span>✦✦✦</span></span>
+            <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
+          </button>
+          <button class="level-card" type="button" data-level="cuckooAwakens" aria-pressed="false">
+            <span class="level-number">08 <span>· SEALED</span></span>
+            <span class="level-card-title">The Cuckoo Awakens</span>
+            <span class="level-card-copy">Avoid the first moving cuckoo weight while routing double-dispersed light and catching three notes.</span>
+            <span class="level-card-meta">MOVING HAZARD · AETHERIUM <span>✦✦✦✦</span></span>
+            <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
+          </button>
+          <button class="level-card" type="button" data-level="unsynchronizedChaos" aria-pressed="false">
+            <span class="level-number">09 <span>· SEALED</span></span>
+            <span class="level-card-title">Unsynchronized Chaos</span>
+            <span class="level-card-copy">Track three independently swinging cuckoo weights, find a clear window, and decode Vesperium's four-line pattern.</span>
+            <span class="level-card-meta">THREE MOVING WEIGHTS · VESPERIUM <span>✦✦✦✦</span></span>
+            <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
+          </button>
+          <button class="level-card" type="button" data-level="shiftingChamber" aria-pressed="false">
+            <span class="level-number">10 <span>· SEALED</span></span>
+            <span class="level-card-title">The Shifting Chamber</span>
+            <span class="level-card-copy">Compensate for expansion and contraction, align two prisms, avoid three moving weights, and identify Meridianite.</span>
+            <span class="level-card-meta">THERMAL DRIFT · MOVING HAZARDS · MERIDIANITE <span>✦✦✦✦✦</span></span>
             <span class="level-card-cta">BEGIN TRIAL <span>↗</span></span>
           </button>
         </div>
@@ -135,8 +156,9 @@
           <li><span class="instruction-number">01</span><div><h2>Watch the pendulum</h2><p>Let the brass weight swing freely through the clockmaker's attic.</p></div><span class="instruction-mark">◷</span></li>
           <li><span class="instruction-number">02</span><div><h2>Follow the lesson</h2><p>Chapter One introduces one control at a time: use <kbd>A</kbd>/<kbd>D</kbd> to guide the pendulum, then adjust prism A with <kbd>Q</kbd>/<kbd>E</kbd>, and finally position nodes A and B with <kbd>W</kbd>/<kbd>S</kbd> and the arrow keys. Temperature expands and contracts the mounts; watch the gauge and compensate for the shifting alignment.</p></div><span class="instruction-mark">◈</span></li>
           <li><span class="instruction-number">03</span><div><h2>Open the elemental locks</h2><p>Activate the current lock, then compare its dark absorption lines in nanometres with the reference elements. Every programmed line must align within ±0.75 nm. Incorrect choices reveal their wavelength offsets; a correct match opens the lock and releases the next level.</p></div><span class="instruction-mark">λ</span></li>
-          <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Level Two sends a dispersed colour from prism A directly to the lock. Level Three adds node B: guide a colour from A through B and into the target. In Level Five, monitor both temperature phases and recalibrate as expansion shifts the optics. Press <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
-          <li><span class="instruction-number">05</span><div><h2>Restore the melody</h2><p>The first five guided levels ask for one resonant note; later archive levels ask for three. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
+          <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Level Two sends a colour from prism A to the lock; Level Three adds node B. Level Seven and later use two dispersing prisms to create multiple colour paths. In Level Ten, temperature drift also shifts both prism mounts; recalibrate them before pressing <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
+          <li><span class="instruction-number">05</span><div><h2>Watch the moving mechanisms</h2><p>Level Six asks you to catch notes from pendulums with different swing speeds. Level Eight introduces a moving cuckoo weight; Level Nine adds three unsynchronized weights, and Level Ten combines three moving hazards with thermal drift. Wait for a clear path before striking a note.</p></div><span class="instruction-mark">◷</span></li>
+          <li><span class="instruction-number">06</span><div><h2>Restore the melody</h2><p>The first five guided levels ask for one resonant note; later levels ask for two or three. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
           <button class="button button-primary" id="instructions-play" type="button"><span>Begin the field study</span><span aria-hidden="true">↗</span></button>
@@ -218,7 +240,7 @@
               </div>
             </div>
             <div class="stage-hint is-visible" id="stage-hint">FIRST SWING · A/D STEER THE PENDULUM · SPACE CATCHES THE NOTE</div>
-            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">LOCK</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ANGLE</span><span id="rotation-readout">0°</span><span class="readout-label">VEL</span><span id="velocity-readout">0°/s</span><span class="readout-label">LEN</span><span id="length-readout">3.5m</span><span class="readout-label optical-readout">PRISM</span><span class="optical-readout" id="prism-angle-readout">0°</span><span class="readout-label optical-readout">NODE</span><span class="optical-readout" id="active-optical-node-readout">A</span><span class="readout-label optical-readout">IN</span><span class="optical-readout" id="incoming-alignment-readout">—</span><span class="readout-label optical-readout" id="output-alignment-label">OUT</span><span class="optical-readout" id="redirected-alignment-readout">—</span></div>
+            <div class="stage-readout"><span class="readout-label">SWING</span><span id="swing-readout">—</span><span class="readout-label">LOCK</span><span id="selected-node-readout" aria-live="polite">02</span><span class="readout-label">ANGLE</span><span id="rotation-readout">0°</span><span class="readout-label">VEL</span><span id="velocity-readout">0°/s</span><span class="readout-label">LEN</span><span id="length-readout">3.5m</span><span class="readout-label optical-readout" id="prism-angle-label">PRISM</span><span class="optical-readout" id="prism-angle-readout">0°</span><span class="readout-label optical-readout">NODE</span><span class="optical-readout" id="active-optical-node-readout">A</span><span class="readout-label optical-readout">IN</span><span class="optical-readout" id="incoming-alignment-readout">—</span><span class="readout-label optical-readout" id="output-alignment-label">OUT</span><span class="optical-readout" id="redirected-alignment-readout">—</span></div>
             <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
           </div>
 
@@ -289,7 +311,7 @@
               </div>
               <div class="lab-progress" aria-live="polite">
                 <span class="info-label">ELEMENTAL LOCKS OPEN</span>
-                <strong id="spectrum-progress">00 / 07</strong>
+                <strong id="spectrum-progress">00 / 10</strong>
               </div>
             </header>
 

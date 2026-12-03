@@ -98,6 +98,8 @@
   // Mount and frame coefficients are fractional expansion per °C; prismAngle is radians per °C.
   const CHAPTER_ONE = "CHAPTER 1 · THE CLOCKMAKER'S SECRET";
   const CHAPTER_TWO = "CHAPTER 2 · THE ELEMENTAL CODE";
+  const CHAPTER_THREE = "CHAPTER 3 · THE UNSTABLE MECHANISM";
+  const CHAPTER_FOUR = "CHAPTER 4 · THE SHIFTING CHAMBER";
   const LEVELS = {
     apprentice: {
       index: 1, name: "THE FIRST SWING", captureWindow: 0.2, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
@@ -174,16 +176,95 @@
       lock: { id: "aetherium-lock", target: "aetherium", objective: "Match Aetherium's three archive absorption lines.", difficulty: "Beginner · three references", candidates: ["aetherium", "lithium", "helium"] }
     },
     noctiluciumVault: {
-      index: 6, name: "THE NOCTILUCIUM VAULT", captureWindow: 0.085, gravity: 9.81, pendulumLength: 2.4, damping: 0.023,
-      thermal: { baseline: 58, referenceTemperature: 58, amplitude: 29, period: 10, warningLow: 36, warningHigh: 77, criticalLow: 27, criticalHigh: 89, expansion: { prismMount: 0.00104, relayMount: 0.00152, frameShear: 0.00026, prismAngle: 0.0032 } },
-      lock: { id: "noctilucium-lock", target: "noctilucium", objective: "Separate the noctilucium fingerprint from six references.", difficulty: "Expert · six spectral decoys", candidates: ["ferrumite", "sodium", "noctilucium", "aetherium", "lithium", "helium"] }
+      index: 6, name: "THE UNSTABLE PENDULUM", captureWindow: 0.14, gravity: 9.81, pendulumLength: 2.5, damping: 0.022,
+      opticalMode: "twin",
+      pendulums: [{ lengthScale: 1, initialAngle: 0.67 }, { lengthScale: 0.64, initialAngle: -0.36 }],
+      lesson: {
+        chapter: CHAPTER_THREE, title: "The Unstable Pendulum", objective: "Catch one note from each of two pendulums swinging at different speeds.",
+        tutorial: "Watch both pendulums: the shorter one swings faster. Align the familiar optical nodes and prism with the currently active pendulum, then press SPACE when its bob crosses the selected resonance mark. The active target switches after each successful capture; use A/D to steady the pendulum you are timing.",
+        targetPattern: "Two pendulums · different lengths and swing periods · Noctilucium's 4-line lock.",
+        completionCondition: "Catch 2 notes, one from each pendulum, and correctly match all four Noctilucium lines.",
+        stageHint: "UNSTABLE PENDULUM · TRACK BOTH SPEEDS · ALIGN THE ACTIVE BEAM · CATCH 2 NOTES",
+        completionMessage: "You kept time with both pendulums and decoded the Noctilucium lock. Double dispersion awaits.",
+        requiredNotes: 2
+      },
+      thermal: { baseline: 52, referenceTemperature: 52, amplitude: 17, period: 15, warningLow: 37, warningHigh: 67, criticalLow: 28, criticalHigh: 78, expansion: { prismMount: 0.00082, relayMount: 0.0011, frameShear: 0.00018, prismAngle: 0.0022 } },
+      lock: { id: "noctilucium-lock", target: "noctilucium", objective: "Identify the four-line Noctilucium signature.", difficulty: "Intermediate · four references", candidates: ["noctilucium", "ferrumite", "lithium", "helium"] }
     },
     grandSpectroscope: {
-      index: 7, name: "THE GRAND SPECTROSCOPE", captureWindow: 0.075, gravity: 9.81, pendulumLength: 2.2, damping: 0.024,
-      thermal: { baseline: 62, referenceTemperature: 62, amplitude: 32, period: 8, warningLow: 39, warningHigh: 81, criticalLow: 28, criticalHigh: 92, expansion: { prismMount: 0.0012, relayMount: 0.0018, frameShear: 0.00031, prismAngle: 0.0036 } },
-      lock: { id: "ferrumite-lock", target: "ferrumite", objective: "Unlock the final fictional-element spectral seal.", difficulty: "Master · all seven references", candidates: ["ferrumite", "noctilucium", "aetherium", "lithium", "hydrogen", "helium", "sodium"] }
+      index: 7, name: "DOUBLE DISPERSION", captureWindow: 0.12, gravity: 9.81, pendulumLength: 2.3, damping: 0.023,
+      opticalMode: "doublePrism",
+      lesson: {
+        chapter: CHAPTER_THREE, title: "Double Dispersion", objective: "Route multiple separated light paths through two prisms.",
+        tutorial: "Align prism A with the pendulum beam and prism B with the outgoing rays. Select or drag either prism; Q/E rotates the selected prism. The first prism fans white light into colours and the second disperses those paths again. Aim a resulting ray into the lock, then catch two resonant notes.",
+        targetPattern: "Two prisms · multiple colour paths · Ferrumite's 4-line archive signature.",
+        completionCondition: "Route at least one twice-dispersed ray into the lock, catch 2 notes, and match all four Ferrumite lines.",
+        stageHint: "DOUBLE DISPERSION · ALIGN PRISM A → PRISM B · STEER BOTH · CATCH 2 NOTES",
+        completionMessage: "Two prisms reveal the Ferrumite pattern in a fan of spectral paths. The cuckoo weight is stirring.",
+        requiredNotes: 2
+      },
+      thermal: { baseline: 55, referenceTemperature: 55, amplitude: 20, period: 13, warningLow: 36, warningHigh: 73, criticalLow: 27, criticalHigh: 84, expansion: { prismMount: 0.00096, relayMount: 0.00132, frameShear: 0.00022, prismAngle: 0.0027 } },
+      lock: { id: "ferrumite-lock", target: "ferrumite", objective: "Match Ferrumite's four archive absorption lines.", difficulty: "Intermediate · four references", candidates: ["ferrumite", "noctilucium", "lithium", "aetherium"] }
+    },
+    cuckooAwakens: {
+      index: 8, name: "THE CUCKOO AWAKENS", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.15, damping: 0.024,
+      opticalMode: "doublePrism",
+      cuckooWeights: [{ pivotX: 0.24, pivotY: 0.13, length: 0.29, amplitude: 0.9, speed: 1.65, phase: 0.4 }],
+      lesson: {
+        chapter: CHAPTER_THREE, title: "The Cuckoo Awakens", objective: "Keep the double-dispersed beam clear of the moving cuckoo weight and restore the final chime.",
+        tutorial: "The cuckoo weight swings through the observatory and can block a resonant capture when it comes close to the pendulum bob. Watch its path, wait for a clear window, align both prisms, and route the beam into the lock. Catch three notes without striking the moving weight.",
+        targetPattern: "Moving cuckoo weight · two-prism colour paths · Aetherium's 3-line archive signature.",
+        completionCondition: "Avoid the moving weight, catch 3 resonant notes, and correctly match all three Aetherium lines.",
+        stageHint: "CUCKOO AWAKENS · WATCH THE MOVING WEIGHT · CLEAR THE BEAM · CATCH 3 NOTES",
+        completionMessage: "The cuckoo weight is safely in motion and the Aetherium lock is open. The chamber beyond is stirring.",
+        requiredNotes: 3
+      },
+      thermal: { baseline: 57, referenceTemperature: 57, amplitude: 22, period: 12, warningLow: 34, warningHigh: 78, criticalLow: 25, criticalHigh: 88, expansion: { prismMount: 0.00108, relayMount: 0.00148, frameShear: 0.00025, prismAngle: 0.0031 } },
+      lock: { id: "cuckoo-lock", target: "aetherium", objective: "Verify the three-line Aetherium signature to stabilize the awakened mechanism.", difficulty: "Intermediate · five references", candidates: ["aetherium", "ferrumite", "noctilucium", "lithium", "helium"] }
+    },
+    unsynchronizedChaos: {
+      index: 9, name: "UNSYNCHRONIZED CHAOS", captureWindow: 0.1, gravity: 9.81, pendulumLength: 2.05, damping: 0.025,
+      opticalMode: "doublePrism",
+      cuckooWeights: [
+        { pivotX: 0.12, pivotY: 0.13, length: 0.27, amplitude: 0.82, speed: 1.15, phase: 0.2 },
+        { pivotX: 0.88, pivotY: 0.16, length: 0.3, amplitude: 0.72, speed: 1.73, phase: 2.4 },
+        { pivotX: 0.5, pivotY: 0.1, length: 0.25, amplitude: 0.62, speed: 0.83, phase: 4.1 }
+      ],
+      lesson: {
+        chapter: CHAPTER_FOUR, title: "Unsynchronized Chaos", objective: "Read three independent cuckoo swings and catch three clear resonances.",
+        tutorial: "Three cuckoo weights swing independently, each with its own speed and phase. Watch for a clear path around the active pendulum before pressing SPACE; a collision blocks the note. Recalibrate both prisms as the temperature cycles, then compare the unknown spectrum with the archive.",
+        targetPattern: "Three unsynchronized moving weights · double dispersion · Vesperium's 4-line fingerprint.",
+        completionCondition: "Avoid all three moving weights, catch 3 resonant notes, and match all four Vesperium lines.",
+        stageHint: "UNSYNCHRONIZED CHAOS · TRACK THREE WEIGHTS · FIND A CLEAR WINDOW · CATCH 3 NOTES",
+        completionMessage: "You found the rhythm between three independent weights and opened the Vesperium lock. The chamber is shifting.",
+        requiredNotes: 3
+      },
+      thermal: { baseline: 61, referenceTemperature: 61, amplitude: 20, period: 11, warningLow: 38, warningHigh: 80, criticalLow: 28, criticalHigh: 91, expansion: { prismMount: 0.00116, relayMount: 0.00158, frameShear: 0.00028, prismAngle: 0.0034 } },
+      lock: { id: "vesperium-lock", target: "vesperium", objective: "Identify Vesperium's four archive absorption lines.", difficulty: "Intermediate · five references", candidates: ["vesperium", "meridianite", "ferrumite", "noctilucium", "aetherium"] }
+    },
+    shiftingChamber: {
+      index: 10, name: "THE SHIFTING CHAMBER", captureWindow: 0.09, gravity: 9.81, pendulumLength: 1.95, damping: 0.026,
+      opticalMode: "doublePrism",
+      cuckooWeights: [
+        { pivotX: 0.1, pivotY: 0.12, length: 0.3, amplitude: 0.88, speed: 1.29, phase: 1.1 },
+        { pivotX: 0.9, pivotY: 0.11, length: 0.28, amplitude: 0.78, speed: 1.91, phase: 3.2 },
+        { pivotX: 0.48, pivotY: 0.09, length: 0.26, amplitude: 0.68, speed: 0.96, phase: 5.3 }
+      ],
+      lesson: {
+        chapter: CHAPTER_FOUR, title: "The Shifting Chamber", objective: "Recalibrate the double spectroscope through both thermal phases while avoiding three moving weights.",
+        tutorial: "The chamber is never still: temperature shifts both prism mounts while three cuckoo weights swing at different rates. Watch for a stable route through prism A and prism B, compensate for thermal drift in both phases, and only attempt a resonant capture when the active pendulum's path is clear.",
+        targetPattern: "Three independently moving weights · thermal expansion and contraction · Meridianite's 5-line fingerprint.",
+        completionCondition: "Observe expansion and contraction, avoid all three weights, catch 4 resonant notes, and match all five Meridianite lines.",
+        requiredThermalPhases: ["EXPANSION", "CONTRACTION"],
+        stageHint: "SHIFTING CHAMBER · TRACK HEAT AND THREE WEIGHTS · ALIGN BOTH PRISMS · CATCH 4 NOTES",
+        completionMessage: "You mastered the moving chamber, compensated for both thermal phases, and decoded the final Meridianite fingerprint. The observatory is restored.",
+        requiredNotes: 4
+      },
+      thermal: { baseline: 64, referenceTemperature: 64, amplitude: 24, period: 10, warningLow: 38, warningHigh: 86, criticalLow: 27, criticalHigh: 98, expansion: { prismMount: 0.00128, relayMount: 0.00174, frameShear: 0.00032, prismAngle: 0.0038 } },
+      lock: { id: "shifting-lock", target: "meridianite", objective: "Match Meridianite's five programmed absorption lines.", difficulty: "Intermediate · six references", candidates: ["meridianite", "vesperium", "aetherium", "ferrumite", "noctilucium", "lithium"] }
     }
   };
+  const LEVEL_COUNT = Object.keys(LEVELS).length;
   const ELEMENTS = {
     hydrogen: { name: "Hydrogen", symbol: "H", family: "Balmer series", wavelengths: [397.007, 410.174, 434.047, 486.135, 656.281] },
     sodium: { name: "Sodium", symbol: "Na", family: "D-line doublet", wavelengths: [588.995, 589.592] },
@@ -191,7 +272,9 @@
     lithium: { name: "Lithium", symbol: "Li", family: "Neutral lithium", wavelengths: [413.257, 460.289, 610.354, 670.776] },
     aetherium: { name: "Aetherium", symbol: "Ae", family: "Fictional · archive series", wavelengths: [418.32, 532.74, 641.08], fictional: true },
     noctilucium: { name: "Noctilucium", symbol: "Nl", family: "Fictional · archive series", wavelengths: [396.8, 455.2, 602.8, 688.1], fictional: true },
-    ferrumite: { name: "Ferrumite", symbol: "Fx", family: "Fictional · archive series", wavelengths: [425.4, 542.7, 618.6, 682.2], fictional: true }
+    ferrumite: { name: "Ferrumite", symbol: "Fx", family: "Fictional · archive series", wavelengths: [425.4, 542.7, 618.6, 682.2], fictional: true },
+    vesperium: { name: "Vesperium", symbol: "Vp", family: "Fictional · archive series", wavelengths: [389.42, 472.915, 556.38, 689.73], fictional: true },
+    meridianite: { name: "Meridianite", symbol: "Md", family: "Fictional · archive series", wavelengths: [391.25, 438.67, 512.43, 579.86, 663.24], fictional: true }
   };
   const WAVELENGTH_MIN = 380;
   const WAVELENGTH_MAX = 700;
@@ -424,7 +507,7 @@
       this.activeLock = new ElementalLock(level.lock, ELEMENTS[level.lock.target]);
       this.candidates = level.lock.candidates.map((id) => ELEMENTS[id]);
       elements.spectrumDifficulty.textContent = level.lock.difficulty;
-      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / 07`;
+      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / ${String(LEVEL_COUNT).padStart(2, "0")}`;
       elements.availableElementCount.textContent = `${String(this.candidates.length).padStart(2, "0")} REFERENCES`;
       elements.fictionalNote.hidden = !this.activeLock.target.fictional;
       elements.lockObjective.textContent = level.lock.objective;
@@ -581,7 +664,7 @@
     unlockActiveLock(candidate) {
       const levelIndex = this.currentLevel.index;
       this.completedLocks = Math.max(this.completedLocks, levelIndex);
-      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / 07`;
+      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / ${String(LEVEL_COUNT).padStart(2, "0")}`;
       elements.lockButton.classList.add("is-unlocked");
       elements.lockButton.setAttribute("aria-label", `Level ${levelIndex} lock opened: ${candidate.name}`);
       elements.lockGlyph.textContent = candidate.symbol;
@@ -604,7 +687,7 @@
         elements.nextLevelButton.hidden = false;
       } else {
         elements.spectrumResult.className = "comparison-result is-complete";
-        elements.spectrumResult.innerHTML = '<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ALL SEVEN ELEMENTAL LOCKS OPEN · THE SPECTRAL ARCHIVE IS RESTORED.</span>';
+        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ALL ${LEVEL_COUNT} ELEMENTAL LOCKS OPEN · THE SPECTRAL ARCHIVE IS RESTORED.</span>`;
       }
     }
   }
@@ -642,14 +725,24 @@
       }));
     }
 
-    draw(time, angle, running, selectedNodeIndex, lightIntensity, pendulumLength, opticalNodes, selectedOpticalNodeIndex, opticalPath) {
+    draw(time, angle, running, selectedNodeIndex, lightIntensity, pendulumLength, opticalNodes, selectedOpticalNodeIndex, opticalPath, additionalPendulums, activePendulumIndex, cuckooWeights, cuckooWeightAngles, threatenedCuckooIndices) {
       const { width, height, context: ctx } = this;
       const animationTime = this.reduceMotion ? 0 : time;
       this.drawRoom(animationTime);
       this.drawParticles(animationTime);
       this.drawChamber(width / 2, height * 0.52, Math.min(height * 0.41, width * 0.25));
       const lockIlluminated = lightIntensity > 0 && opticalPath.outputAligned;
-      this.drawPendulum(animationTime, angle, running, selectedNodeIndex, lockIlluminated, pendulumLength);
+      this.drawPendulum(animationTime, angle, running, activePendulumIndex === 0 ? selectedNodeIndex : -1, lockIlluminated, pendulumLength);
+      this.drawAdditionalPendulums(animationTime, additionalPendulums, activePendulumIndex, selectedNodeIndex, lockIlluminated);
+      cuckooWeights.forEach((weight, index) => {
+        this.drawCuckooWeight(
+          weight,
+          cuckooWeightAngles[index] || 0,
+          threatenedCuckooIndices.includes(index),
+          index,
+          cuckooWeights.length
+        );
+      });
       this.drawSpectroscope(animationTime, lightIntensity, opticalNodes, selectedOpticalNodeIndex, opticalPath);
     }
 
@@ -1024,13 +1117,19 @@
       const bobX = pivotX + Math.sin(angle) * length;
       const bobY = pivotY + Math.cos(angle) * length;
       const bobRadius = Math.max(17, Math.min(width * 0.027, 24));
-      const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex];
-      const targetX = pivotX + Math.sin(targetAngle) * length;
-      const targetY = pivotY + Math.cos(targetAngle) * length;
+      const targetAngle = selectedNodeIndex >= 0 ? SPECTROSCOPE_NODES[selectedNodeIndex] : null;
 
       this.drawSupport(pivotX, pivotY);
       this.drawNodes(pivotX, pivotY, length, selectedNodeIndex, lightActive);
-      this.drawTarget(targetX, targetY, time, running, lightActive);
+      if (targetAngle !== null) {
+        this.drawTarget(
+          pivotX + Math.sin(targetAngle) * length,
+          pivotY + Math.cos(targetAngle) * length,
+          time,
+          running,
+          lightActive
+        );
+      }
       this.drawBobTrail(bobX, bobY, bobRadius, running);
       ctx.save();
       const rodGradient = ctx.createLinearGradient(pivotX, pivotY, bobX, bobY);
@@ -1073,6 +1172,72 @@
       this.drawArcs(pivotX, pivotY, length);
     }
 
+    drawAdditionalPendulums(time, pendulums, activePendulumIndex, selectedNodeIndex, lightActive) {
+      const { width, height, context: ctx } = this;
+      pendulums.forEach((pendulum, index) => {
+        const pivotX = width * 0.24;
+        const pivotY = Math.max(36, height * 0.13);
+        const length = Math.min(height * 0.67, width * 0.43) * pendulum.length / REFERENCE_PENDULUM_LENGTH;
+        const bobX = pivotX + Math.sin(pendulum.angle) * length;
+        const bobY = pivotY + Math.cos(pendulum.angle) * length;
+        const active = activePendulumIndex === index + 1;
+        const bobRadius = Math.max(13, Math.min(width * 0.022, 19));
+
+        this.drawSupport(pivotX, pivotY);
+        ctx.save();
+        ctx.strokeStyle = "#392f23";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY + 5);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+        ctx.strokeStyle = "#c5a366";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+        this.drawChainLinks(pivotX, pivotY + 8, bobX, bobY - bobRadius * 0.55);
+        this.drawBob(bobX, bobY, bobRadius);
+        if (active) {
+          const targetAngle = SPECTROSCOPE_NODES[selectedNodeIndex];
+          const targetX = pivotX + Math.sin(targetAngle) * length;
+          const targetY = pivotY + Math.cos(targetAngle) * length;
+          this.drawTarget(targetX, targetY, time, true, lightActive);
+        }
+        ctx.save();
+        ctx.fillStyle = active ? "#f0d99f" : "rgba(224, 206, 164, 0.66)";
+        ctx.font = "8px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`P${index + 2}${active ? " · ACTIVE" : ""}`, pivotX, pivotY - 15);
+        ctx.restore();
+      });
+    }
+
+    drawCuckooWeight(config, angle, threatened, index, count) {
+      const { width, height, context: ctx } = this;
+      const pivotX = width * config.pivotX;
+      const pivotY = height * config.pivotY;
+      const length = Math.min(height * config.length, width * 0.34);
+      const weightX = pivotX + Math.sin(angle) * length;
+      const weightY = pivotY + Math.cos(angle) * length;
+      ctx.save();
+      ctx.strokeStyle = "#6d5636";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(weightX, weightY);
+      ctx.stroke();
+      ctx.strokeStyle = "#d5b875";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      this.drawBob(weightX, weightY, 15);
+      ctx.fillStyle = threatened ? "#ffb06e" : "#dfc27e";
+      ctx.font = "7px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(count > 1 ? `CUCKOO ${index + 1}` : "CUCKOO", weightX, weightY + 27);
+      ctx.restore();
+    }
+
     drawSpectroscope(time, lightIntensity, opticalNodes, selectedOpticalNodeIndex, opticalPath) {
       const { width, height } = this;
       const nodeA = { x: opticalNodes[0].x * width, y: opticalNodes[0].y * height };
@@ -1101,10 +1266,12 @@
 
       this.drawWhiteLightEmitter(source.x, source.y, time, lightIntensity);
       this.drawPrism(nodeA.x, nodeA.y, opticalPath.prismDirection, selectedOpticalNodeIndex === 0, lightIntensity > 0 && opticalPath.incomingAligned);
-      if (opticalPath.mode === "twin") {
+      if (opticalPath.mode === "doublePrism") {
+        this.drawPrism(nodeB.x, nodeB.y, opticalPath.secondPrismDirection, selectedOpticalNodeIndex === 1, lightIntensity > 0 && opticalPath.nodeBHit);
+      } else if (opticalPath.mode === "twin") {
         this.drawOpticalNode(nodeB.x, nodeB.y, "B", selectedOpticalNodeIndex === 1, lightIntensity > 0 && opticalPath.nodeBHit);
       }
-      this.drawAlignmentReadout(opticalPath.incomingAligned, opticalPath.outputAligned);
+      this.drawAlignmentReadout(opticalPath.incomingAligned, opticalPath.outputAligned, opticalPath.mode);
     }
 
     drawBeamSegment(start, end, intensity, color) {
@@ -1281,11 +1448,11 @@
       ctx.restore();
     }
 
-    drawAlignmentReadout(incomingAligned, outputAligned) {
+    drawAlignmentReadout(incomingAligned, outputAligned, opticalMode) {
       const ctx = this.context;
       const rows = [
-        { label: "A · INCOMING", aligned: incomingAligned },
-        { label: "B · TO LOCK", aligned: outputAligned }
+        { label: opticalMode === "doublePrism" ? "P1 · WHITE INPUT" : "A · INCOMING", aligned: incomingAligned },
+        { label: opticalMode === "doublePrism" ? "P2 · OUTPUT PATH" : "B · TO LOCK", aligned: outputAligned }
       ];
       ctx.save();
       ctx.font = "8px monospace";
@@ -1498,6 +1665,8 @@
       this.currentLevel = LEVELS.apprentice;
       this.lessonCompleted = false;
       this.nextLevel = null;
+      this.activePendulumIndex = 0;
+      this.additionalPendulums = [];
       this.requiredNotes = LEVELS.apprentice.lesson.requiredNotes;
       this.running = false;
       this.elapsed = 0;
@@ -1518,6 +1687,8 @@
       this.opticalNodes = this.createDefaultOpticalNodes();
       this.selectedOpticalNodeIndex = 0;
       this.prismRotation = 0;
+      this.secondPrismRotation = 0;
+      this.cuckooWeightAngles = [];
       elements.selectedNode.textContent = "02";
       elements.activeOpticalNode.textContent = "A";
       elements.prismAngle.textContent = "0°";
@@ -1609,6 +1780,11 @@
       return this.prismRotation + temperatureDelta * this.thermalConfiguration.expansion.prismAngle;
     }
 
+    getThermallyAdjustedSecondPrismRotation() {
+      const temperatureDelta = this.currentTemperature - this.thermalConfiguration.referenceTemperature;
+      return this.secondPrismRotation + temperatureDelta * this.thermalConfiguration.expansion.prismAngle;
+    }
+
     updateThermalMonitor() {
       const thermal = this.thermalConfiguration;
       const cycleAngle = (this.thermalElapsed / thermal.period) * TAU;
@@ -1669,6 +1845,8 @@
       this.paused = false;
       this.lessonCompleted = false;
       this.nextLevel = null;
+      this.activePendulumIndex = 0;
+      this.additionalPendulums = [];
       this.thermalObservedPhases = new Set();
       this.requiredNotes = level.lesson ? level.lesson.requiredNotes : NOTES.length;
       const opticalMode = level.opticalMode || "twin";
@@ -1679,6 +1857,8 @@
         ? "Use A and D to guide the pendulum. Click a resonance lock and press Space as the pendulum passes it to catch a note."
         : opticalMode === "prism"
           ? "Align optical node A with the pendulum beam, use Q and E to steer a colour into the selected lock, and press Space to emit white light."
+          : opticalMode === "doublePrism"
+            ? "Align prisms A and B, select either prism, use Q and E to rotate it, and route a twice-dispersed colour to the lock."
           : "Align optical nodes A and B, use Q and E to steer a colour through both nodes into the selected lock, and press Space to emit white light.";
       canvas.setAttribute("aria-label", `${lesson ? `${lesson.title}. ` : ""}${canvasInstructions}`);
       elements.lessonBrief.hidden = !lesson;
@@ -1691,9 +1871,11 @@
       elements.hint.textContent = lesson ? lesson.stageHint : "THERMAL DRIFT SHIFTS OPTICS · CALIBRATE A/B & PRISM · PRESS SPACE";
       elements.spaceActionLabel.textContent = opticalMode === "pendulum" ? "CATCH RESONANCE"
         : opticalMode === "prism" ? "EMIT WHITE LIGHT" : "EMIT WHITE BEAM";
-      elements.outputAlignmentLabel.textContent = opticalMode === "prism" ? "TARGET" : "OUT";
+      elements.outputAlignmentLabel.textContent = opticalMode === "prism" ? "TARGET"
+        : opticalMode === "doublePrism" ? "P2" : "OUT";
       elements.nodeDragTip.textContent = opticalMode === "prism" ? "DRAG NODE A · CLICK LOCK TO SELECT"
-        : "DRAG A/B · CLICK LOCK TO SELECT";
+        : opticalMode === "doublePrism" ? "DRAG PRISMS A/B · Q/E ROTATES SELECTED" : "DRAG A/B · CLICK LOCK TO SELECT";
+      document.querySelector("#prism-angle-label").textContent = opticalMode === "doublePrism" ? "PRISMS" : "PRISM";
       elements.requiredNoteCopy.textContent = `${this.requiredNotes} resonant ${this.requiredNotes === 1 ? "note" : "notes"}`;
       elements.streakMaximum.textContent = String(this.requiredNotes).padStart(2, "0");
       elements.noteSlots.forEach((slot, index) => {
@@ -1703,15 +1885,23 @@
       this.elapsed = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = level.thermal;
-      this.swingAngle = MAX_SWING;
+      this.swingAngle = level.pendulums ? level.pendulums[0].initialAngle : MAX_SWING;
       this.pendulumLength = level.pendulumLength;
       this.angularVelocity = 0;
       this.angle = this.swingAngle;
+      this.additionalPendulums = (level.pendulums || []).slice(1).map((pendulum) => ({
+        angle: pendulum.initialAngle,
+        angularVelocity: 0,
+        length: level.pendulumLength * pendulum.lengthScale,
+        swingCount: 0
+      }));
+      this.cuckooWeightAngles = [];
       this.swingCount = 1;
       this.lightUntil = 0;
       this.lightStartedAt = 0;
       this.controlInput = 0;
       this.prismRotation = 0;
+      this.secondPrismRotation = 0;
       this.selectedNodeIndex = 1;
       this.opticalNodes = this.createDefaultOpticalNodes();
       this.selectedOpticalNodeIndex = 0;
@@ -1754,7 +1944,11 @@
         : Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
       const prismDirection = opticalMode === "pendulum" ? 0
         : Number(this.pressedKeys.has("e")) - Number(this.pressedKeys.has("q"));
-      this.prismRotation = Math.max(-0.65, Math.min(0.65, this.prismRotation + prismDirection * delta * 0.8));
+      if (opticalMode === "doublePrism" && this.selectedOpticalNodeIndex === 1) {
+        this.secondPrismRotation = Math.max(-0.65, Math.min(0.65, this.secondPrismRotation + prismDirection * delta * 0.8));
+      } else {
+        this.prismRotation = Math.max(-0.65, Math.min(0.65, this.prismRotation + prismDirection * delta * 0.8));
+      }
       const nodeIndex = opticalMode === "prism" ? 0 : this.selectedOpticalNodeIndex;
       const node = this.opticalNodes[nodeIndex];
       node.x = Math.max(0.04, Math.min(0.96, node.x + horizontal * delta * 0.42));
@@ -1765,26 +1959,38 @@
       return SPECTROSCOPE_NODES[this.selectedNodeIndex];
     }
 
+    get activePendulumAngle() {
+      return this.activePendulumIndex === 0 ? this.angle : this.additionalPendulums[this.activePendulumIndex - 1].angle;
+    }
+
+    get activePendulumLength() {
+      return this.activePendulumIndex === 0
+        ? this.pendulumLength
+        : this.additionalPendulums[this.activePendulumIndex - 1].length;
+    }
+
     traceOpticalPath() {
       const { width, height } = this.renderer;
       const opticalMode = this.currentLevel.opticalMode || "twin";
-      const pivotX = width / 2;
-      const pivotY = Math.max(36, height * 0.09);
-      const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const pivotX = this.activePendulumIndex === 0 ? width / 2 : width * 0.24;
+      const pivotY = this.activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
+      const activeAngle = this.activePendulumAngle;
+      const activeLength = this.activePendulumLength;
+      const length = Math.min(height * 0.67, width * 0.43) * activeLength / REFERENCE_PENDULUM_LENGTH;
       const source = {
-        x: pivotX + Math.sin(this.angle) * length,
-        y: pivotY + Math.cos(this.angle) * length
+        x: pivotX + Math.sin(activeAngle) * length,
+        y: pivotY + Math.cos(activeAngle) * length
       };
-      const direction = this.angle + Math.PI / 2;
+      const direction = activeAngle + Math.PI / 2;
       const beamDirection = { x: Math.cos(direction), y: Math.sin(direction) };
       const opticalNodes = this.getThermallyAdjustedOpticalNodes();
       const prismRotation = this.getThermallyAdjustedPrismRotation();
+      const secondPrismRotation = this.getThermallyAdjustedSecondPrismRotation();
       const nodeA = { x: opticalNodes[0].x * width, y: opticalNodes[0].y * height };
       const nodeB = { x: opticalNodes[1].x * width, y: opticalNodes[1].y * height };
-      const targetAngle = this.targetAngle;
       const target = {
-        x: pivotX + Math.sin(targetAngle) * length,
-        y: pivotY + Math.cos(targetAngle) * length
+        x: pivotX + Math.sin(this.targetAngle) * length,
+        y: pivotY + Math.cos(this.targetAngle) * length
       };
       if (opticalMode === "pendulum") {
         return {
@@ -1795,7 +2001,9 @@
           nodeB,
           target,
           prismDirection: 0,
+          secondPrismDirection: 0,
           effectivePrismRotation: prismRotation,
+          effectiveSecondPrismRotation: secondPrismRotation,
           incomingAligned: true,
           nodeBHit: false,
           outputAligned: true,
@@ -1829,6 +2037,7 @@
       const prismDirection = opticalMode === "prism"
         ? Math.atan2(target.y - nodeA.y, target.x - nodeA.x) + prismRotation
         : Math.atan2(relayY, relayX) + prismRotation;
+      const secondPrismDirection = Math.atan2(target.y - nodeB.y, target.x - nodeB.x) + secondPrismRotation;
 
       if (nodeAIntersection) {
         if (opticalMode === "prism") {
@@ -1850,6 +2059,41 @@
             if (Math.abs(angleDifference(rayAngle, baseDirection)) < closestBandAlignment) {
               closestBandAlignment = Math.abs(angleDifference(rayAngle, baseDirection));
               alignedBand = band;
+            }
+          });
+        } else if (opticalMode === "doublePrism" && relayLength > 20) {
+          const firstPrismDirection = Math.atan2(relayY, relayX);
+          const secondBaseDirection = Math.atan2(target.y - nodeB.y, target.x - nodeB.x);
+          SPECTRUM.forEach((band) => {
+            const firstAngle = firstPrismDirection + prismRotation + getDispersionAngle(band.wavelength);
+            const firstDirection = { x: Math.cos(firstAngle), y: Math.sin(firstAngle) };
+            const firstBoundary = rayToCanvasBoundary(nodeA, firstDirection, width, height);
+            const secondIntersection = rayCircleIntersection(
+              nodeA,
+              firstDirection,
+              nodeB,
+              15,
+              Math.min(relayLength, firstBoundary.distance)
+            );
+            if (!secondIntersection) {
+              segments.push({ start: nodeAIntersection.point, end: firstBoundary.point, color: band.color });
+              return;
+            }
+
+            nodeBHit = true;
+            segments.push({ start: nodeAIntersection.point, end: secondIntersection.point, color: band.color });
+            const secondAngle = secondBaseDirection + secondPrismRotation + getDispersionAngle(band.wavelength);
+            const secondDirection = { x: Math.cos(secondAngle), y: Math.sin(secondAngle) };
+            const secondBoundary = rayToCanvasBoundary(nodeB, secondDirection, width, height);
+            const lockIntersection = rayCircleIntersection(nodeB, secondDirection, target, 16, secondBoundary.distance);
+            segments.push({
+              start: secondIntersection.point,
+              end: lockIntersection ? lockIntersection.point : secondBoundary.point,
+              color: band.color
+            });
+            if (lockIntersection) {
+              outputAligned = true;
+              if (!alignedBand) alignedBand = band;
             }
           });
         } else if (relayLength > 20) {
@@ -1910,6 +2154,8 @@
         target,
         prismDirection,
         effectivePrismRotation: prismRotation,
+        effectiveSecondPrismRotation: secondPrismRotation,
+        secondPrismDirection,
         incomingAligned: Boolean(nodeAIntersection),
         nodeBHit,
         outputAligned,
@@ -1942,9 +2188,9 @@
 
     selectLockAt(x, y) {
       const { width, height } = this.renderer;
-      const pivotX = width / 2;
-      const pivotY = Math.max(36, height * 0.09);
-      const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const pivotX = this.activePendulumIndex === 0 ? width / 2 : width * 0.24;
+      const pivotY = this.activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
+      const length = Math.min(height * 0.67, width * 0.43) * this.activePendulumLength / REFERENCE_PENDULUM_LENGTH;
       let closestIndex = -1;
       let closestDistance = 22;
 
@@ -1963,6 +2209,30 @@
       this.selectedNodeIndex = closestIndex;
       elements.selectedNode.textContent = String(closestIndex + 1).padStart(2, "0");
       return true;
+    }
+
+    getCuckooCollisionIndices() {
+      const cuckooWeights = this.currentLevel.cuckooWeights || [];
+      if (!cuckooWeights.length) return [];
+      const { width, height } = this.renderer;
+      const pendulumPivotX = this.activePendulumIndex === 0 ? width / 2 : width * 0.24;
+      const pendulumPivotY = this.activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
+      const pendulumLength = Math.min(height * 0.67, width * 0.43)
+        * this.activePendulumLength / REFERENCE_PENDULUM_LENGTH;
+      const pendulumX = pendulumPivotX + Math.sin(this.activePendulumAngle) * pendulumLength;
+      const pendulumY = pendulumPivotY + Math.cos(this.activePendulumAngle) * pendulumLength;
+      const collisionRadius = Math.max(17, Math.min(width * 0.027, 24)) + 15;
+      return cuckooWeights.reduce((collisions, cuckoo, index) => {
+        const angle = this.cuckooWeightAngles[index] || 0;
+        const cuckooX = width * cuckoo.pivotX + Math.sin(angle) * Math.min(height * cuckoo.length, width * 0.34);
+        const cuckooY = height * cuckoo.pivotY + Math.cos(angle) * Math.min(height * cuckoo.length, width * 0.34);
+        if (Math.hypot(pendulumX - cuckooX, pendulumY - cuckooY) < collisionRadius) collisions.push(index);
+        return collisions;
+      }, []);
+    }
+
+    isCuckooCollision() {
+      return this.getCuckooCollisionIndices().length > 0;
     }
 
     activateLight() {
@@ -2018,7 +2288,7 @@
       if (this.nextLevel) selectedLevel = this.nextLevel;
 
       const isChapterComplete = this.currentLevel.index === 3;
-      const nextLesson = this.nextLevel && this.nextLevel.index <= 5 ? this.nextLevel.lesson : null;
+      const nextLesson = this.nextLevel && this.nextLevel.lesson ? this.nextLevel.lesson : null;
       elements.nextLevelButton.hidden = true;
       elements.hint.classList.remove("is-visible");
       elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE"
@@ -2085,17 +2355,29 @@
       if (this.currentLevel.opticalMode !== "pendulum" && !alignment.outputAligned) {
         const message = this.currentLevel.opticalMode === "prism"
           ? "ROTATE THE PRISM TO SEND A COLOUR TO THE LOCK"
-          : "ROTATE THE PRISM TO SEND A COLOUR THROUGH NODE B";
-        miss(message, "NO SPECTRAL RAY REACHES THE LOCK");
+          : this.currentLevel.opticalMode === "doublePrism"
+            ? "ALIGN BOTH PRISMS TO ROUTE A DISPERSION PATH TO THE LOCK"
+            : "ROTATE THE PRISM TO SEND A COLOUR THROUGH NODE B";
+        miss(message, this.currentLevel.opticalMode === "doublePrism"
+          ? "NO DOUBLE-DISPERSION PATH REACHES THE LOCK"
+          : "NO SPECTRAL RAY REACHES THE LOCK");
         return;
       }
 
-      if (Math.abs(this.angle - this.targetAngle) <= this.captureWindow) {
+      if (Math.abs(this.activePendulumAngle - this.targetAngle) <= this.captureWindow) {
+        if (this.isCuckooCollision()) {
+          miss("WAIT FOR THE CUCKOO WEIGHT TO CLEAR THE PENDULUM", "CUCKOO WEIGHT BLOCKS THE RESONANCE");
+          return;
+        }
         this.notes += 1;
         this.streak += 1;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
         elements.noteSlots[this.notes - 1].classList.add("is-lit");
         elements.noteProgress.setAttribute("aria-label", `${this.notes} of ${this.requiredNotes} notes found`);
+        if (this.additionalPendulums.length) {
+          this.activePendulumIndex = this.notes % (this.additionalPendulums.length + 1);
+          elements.length.textContent = `${this.activePendulumLength.toFixed(1)}m`;
+        }
         this.sound.play(NOTES[Math.min(this.notes - 1, NOTES.length - 1)]);
         this.flashStage();
         this.updateScore();
@@ -2163,13 +2445,16 @@
       if (this.running) {
         this.elapsed += delta;
         this.updateControls(delta);
+        this.cuckooWeightAngles = (this.currentLevel.cuckooWeights || []).map((cuckoo) =>
+          cuckoo.amplitude * Math.sin(this.elapsed * cuckoo.speed + cuckoo.phase)
+        );
         const steps = Math.max(1, Math.ceil(delta / (1 / 120)));
         const step = delta / steps;
         for (let index = 0; index < steps; index += 1) {
           const previousAngle = this.swingAngle;
           const angularAcceleration = -(this.gravity / this.pendulumLength) * Math.sin(this.swingAngle)
             - this.angularDamping * this.angularVelocity
-            + this.controlInput * this.controlTorque;
+            + (this.activePendulumIndex === 0 ? this.controlInput * this.controlTorque : 0);
           this.angularVelocity += angularAcceleration * step;
           this.swingAngle += this.angularVelocity * step;
           if ((previousAngle > 0 && this.swingAngle <= 0) || (previousAngle < 0 && this.swingAngle >= 0)) {
@@ -2184,15 +2469,46 @@
             this.angularVelocity = Math.max(0, this.angularVelocity) - Math.min(0, this.angularVelocity) * 0.3;
           }
         }
+        this.additionalPendulums.forEach((pendulum, pendulumIndex) => {
+          for (let index = 0; index < steps; index += 1) {
+            const previousAngle = pendulum.angle;
+            const angularAcceleration = -(this.gravity / pendulum.length) * Math.sin(pendulum.angle)
+              - this.angularDamping * pendulum.angularVelocity
+              + (this.activePendulumIndex === pendulumIndex + 1 ? this.controlInput * this.controlTorque : 0);
+            pendulum.angularVelocity += angularAcceleration * step;
+            pendulum.angle += pendulum.angularVelocity * step;
+            if ((previousAngle > 0 && pendulum.angle <= 0) || (previousAngle < 0 && pendulum.angle >= 0)) {
+              pendulum.swingCount += 1;
+              pendulum.angularVelocity += Math.sign(pendulum.angularVelocity) * this.escapementImpulse;
+            }
+            if (pendulum.angle > MAX_PENDULUM_ANGLE) {
+              pendulum.angle = MAX_PENDULUM_ANGLE;
+              pendulum.angularVelocity = Math.min(0, pendulum.angularVelocity) - Math.max(0, pendulum.angularVelocity) * 0.3;
+            } else if (pendulum.angle < -MAX_PENDULUM_ANGLE) {
+              pendulum.angle = -MAX_PENDULUM_ANGLE;
+              pendulum.angularVelocity = Math.max(0, pendulum.angularVelocity) - Math.min(0, pendulum.angularVelocity) * 0.3;
+            }
+          }
+        });
         this.angle = this.swingAngle;
-        elements.rotation.textContent = `${Math.round(this.angle * 180 / Math.PI)}°`;
-        elements.velocity.textContent = `${Math.round(this.angularVelocity * 180 / Math.PI)}°/s`;
-        elements.swing.textContent = String(this.swingCount).padStart(2, "0");
+        elements.rotation.textContent = `${Math.round(this.activePendulumAngle * 180 / Math.PI)}°`;
+        const activeVelocity = this.activePendulumIndex === 0
+          ? this.angularVelocity : this.additionalPendulums[this.activePendulumIndex - 1].angularVelocity;
+        const activeSwingCount = this.activePendulumIndex === 0
+          ? this.swingCount : this.additionalPendulums[this.activePendulumIndex - 1].swingCount;
+        elements.velocity.textContent = `${Math.round(activeVelocity * 180 / Math.PI)}°/s`;
+        elements.length.textContent = `${this.activePendulumLength.toFixed(1)}m`;
+        elements.swing.textContent = this.additionalPendulums.length
+          ? `P${this.activePendulumIndex + 1} · ${String(activeSwingCount).padStart(2, "0")}`
+          : String(this.swingCount).padStart(2, "0");
       }
       const alignment = this.traceOpticalPath();
       elements.incomingAlignment.textContent = alignment.incomingAligned ? "OK" : "SEEK";
       elements.redirectedAlignment.textContent = alignment.outputAligned ? "OK" : "SEEK";
-      elements.prismAngle.textContent = `${(alignment.effectivePrismRotation * 180 / Math.PI).toFixed(1)}°`;
+      const firstPrismAngle = `${(alignment.effectivePrismRotation * 180 / Math.PI).toFixed(1)}°`;
+      const secondPrismAngle = `${(alignment.effectiveSecondPrismRotation * 180 / Math.PI).toFixed(1)}°`;
+      elements.prismAngle.textContent = alignment.mode === "doublePrism"
+        ? `${firstPrismAngle} / ${secondPrismAngle}` : firstPrismAngle;
       const lightIntensity = this.getLightIntensity(timestamp);
       this.renderer.draw(
         timestamp,
@@ -2203,7 +2519,12 @@
         this.pendulumLength,
         alignment.opticalNodes,
         this.selectedOpticalNodeIndex,
-        alignment
+        alignment,
+        this.additionalPendulums,
+        this.activePendulumIndex,
+        this.currentLevel.cuckooWeights || [],
+        this.cuckooWeightAngles,
+        this.getCuckooCollisionIndices()
       );
       window.requestAnimationFrame(this.animate);
     }
@@ -2246,7 +2567,7 @@
   document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
   document.querySelector("#stage-start-button").addEventListener("click", () => {
     if (game.lessonCompleted) {
-      if (game.nextLevel && game.nextLevel.index <= 5) {
+      if (game.nextLevel && game.nextLevel.lesson) {
         startGame(game.nextLevel);
       } else {
         navigateTo("level-select");
