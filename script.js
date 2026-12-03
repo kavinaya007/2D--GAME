@@ -156,14 +156,10 @@
   const PRISM_STEERING_LIMIT = 0.4;
   // Mount and frame coefficients are fractional expansion per °C; prismAngle is radians per °C.
   const CHAPTER_ONE = "CHAPTER 1 · THE CLOCKMAKER'S SECRET";
-  const CHAPTER_TWO = "CHAPTER 2 · THE ELEMENTAL CODE";
-  const CHAPTER_THREE = "CHAPTER 3 · THE UNSTABLE MECHANISM";
-  const CHAPTER_FOUR = "CHAPTER 4 · THE SHIFTING CHAMBER";
+  const CHAPTER_TWO = "CHAPTER 2 · THE UNSTABLE MECHANISM";
   const CHAPTERS = [
-    { id: "chapter-one", number: 1, title: "THE CLOCKMAKER'S SECRET", firstLevel: 1, lastLevel: 3, reward: "First Light Medallion", bonus: 300 },
-    { id: "chapter-two", number: 2, title: "THE ELEMENTAL CODE", firstLevel: 4, lastLevel: 5, reward: "Thermal Compass", bonus: 500 },
-    { id: "chapter-three", number: 3, title: "THE UNSTABLE MECHANISM", firstLevel: 6, lastLevel: 8, reward: "Pendulum Warden Crest", bonus: 750 },
-    { id: "chapter-four", number: 4, title: "THE SHIFTING CHAMBER", firstLevel: 9, lastLevel: 10, reward: "Meridian Master's Seal", bonus: 1000 }
+    { id: "chapter-one", number: 1, title: "THE CLOCKMAKER'S SECRET", firstLevel: 1, lastLevel: 5, reward: "First Light Medallion", bonus: 800 },
+    { id: "chapter-two", number: 2, title: "THE UNSTABLE MECHANISM", firstLevel: 6, lastLevel: 10, reward: "Meridian Master's Seal", bonus: 1750 }
   ];
   const LEVELS = {
     apprentice: {
@@ -208,7 +204,7 @@
         targetPattern: "Two-node light path · Helium signature · 8 absorption lines from 388.865 to 667.815 nm.",
         completionCondition: "Align A and B, catch 1 resonant note, and match all eight Helium lines.",
         stageHint: "TWIN SPECTROSCOPE · ALIGN A THEN B · Q/E STEER THE PRISM · SPACE EMITS",
-        completionMessage: "Both optical nodes sing in alignment. Chapter One is complete.",
+        completionMessage: "Both optical nodes sing in alignment. The elemental code is within reach.",
         requiredNotes: 1
       },
       thermal: { baseline: 46, referenceTemperature: 46, amplitude: 20, period: 16, warningLow: 32, warningHigh: 60, criticalLow: 24, criticalHigh: 68, expansion: { prismMount: 0.00065, relayMount: 0.00095, frameShear: 0.00015, prismAngle: 0.0021 } },
@@ -218,12 +214,12 @@
       index: 4, name: "THE ELEMENTAL CODE", captureWindow: 0.16, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
       failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 13, damageCooldown: 1.4 },
       lesson: {
-        chapter: CHAPTER_TWO, title: "The Elemental Code", objective: "Read a complete absorption fingerprint to open the Lithium lock.",
+        chapter: CHAPTER_ONE, title: "The Elemental Code", objective: "Read a complete absorption fingerprint to open the Lithium lock.",
         tutorial: "Use the familiar A/B nodes and Q/E prism controls to route the beam to the lock. Activate it to reveal the unknown spectrum, then compare the number and positions of its dark lines with each reference; every line must match within ±0.75 nm. Select the resonance mark and press SPACE as the pendulum passes it to catch one note.",
         targetPattern: "Lithium · 4 absorption lines · 413.257, 460.289, 610.354 and 670.776 nm.",
         completionCondition: "Correctly identify all four Lithium lines and catch 1 resonant note.",
         stageHint: "ELEMENTAL CODE · COMPARE EVERY LINE · IDENTIFY LITHIUM · CATCH 1 NOTE",
-        completionMessage: "The four-line Lithium code is solved. The temperature mystery is unlocked.",
+        completionMessage: "The four-line Lithium code is solved. Chapter One is complete; the unstable mechanism awaits.",
         requiredNotes: 1
       },
       thermal: { baseline: 48, referenceTemperature: 48, amplitude: 12, period: 20, warningLow: 37, warningHigh: 59, criticalLow: 30, criticalHigh: 66, expansion: { prismMount: 0.00065, relayMount: 0.0009, frameShear: 0.00014, prismAngle: 0.0019 } },
@@ -233,7 +229,7 @@
       index: 5, name: "TEMPERATURE MYSTERY", captureWindow: 0.14, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
       failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 13, damageCooldown: 1.3 },
       lesson: {
-        chapter: CHAPTER_TWO, title: "Temperature Mystery", objective: "Watch the mechanism expand and contract, then identify its spectral key.",
+        chapter: CHAPTER_ONE, title: "Temperature Mystery", objective: "Watch the mechanism expand and contract, then identify its spectral key.",
         tutorial: "The thermal gauge cycles continuously. Watch its phase change from EXPANSION to CONTRACTION as warmer and cooler temperatures shift the prism and optical mounts. Recalibrate nodes A and B and the prism with dragging, W/S, arrow keys and Q/E. Observe both phases, then catch one note and match the absorption pattern.",
         targetPattern: "Aetherium · 3 archive lines · 418.320, 532.740 and 641.080 nm.",
         completionCondition: "Observe expansion and contraction, identify all three Aetherium lines, and catch 1 resonant note.",
@@ -251,7 +247,7 @@
       failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 15, damageCooldown: 1.25 },
       pendulums: [{ lengthScale: 1, initialAngle: 0.67 }, { lengthScale: 0.64, initialAngle: -0.36 }],
       lesson: {
-        chapter: CHAPTER_THREE, title: "The Unstable Pendulum", objective: "Catch one note from each of two pendulums swinging at different speeds.",
+        chapter: CHAPTER_TWO, title: "The Unstable Pendulum", objective: "Catch one note from each of two pendulums swinging at different speeds.",
         tutorial: "Watch both pendulums: the shorter one swings faster. Align the familiar optical nodes and prism with the currently active pendulum, then press SPACE when its bob crosses the selected resonance mark. The active target switches after each successful capture; use A/D to steady the pendulum you are timing.",
         targetPattern: "Two pendulums · different lengths and swing periods · Noctilucium's 4-line lock.",
         completionCondition: "Catch 2 notes, one from each pendulum, and correctly match all four Noctilucium lines.",
@@ -267,7 +263,7 @@
       opticalMode: "doublePrism",
       failureRules: { resource: "health", condition: "health-zero", failureMessage: "MECHANISM HEALTH DEPLETED", maxHealth: 100, missDamage: 15, damageCooldown: 1.25 },
       lesson: {
-        chapter: CHAPTER_THREE, title: "Double Dispersion", objective: "Route multiple separated light paths through two prisms.",
+        chapter: CHAPTER_TWO, title: "Double Dispersion", objective: "Route multiple separated light paths through two prisms.",
         tutorial: "Align prism A with the pendulum beam and prism B with the outgoing rays. Select or drag either prism; Q/E rotates the selected prism. The first prism fans white light into colours and the second disperses those paths again. Aim a resulting ray into the lock, then catch two resonant notes.",
         targetPattern: "Two prisms · multiple colour paths · Ferrumite's 4-line archive signature.",
         completionCondition: "Route at least one twice-dispersed ray into the lock, catch 2 notes, and match all four Ferrumite lines.",
@@ -284,7 +280,7 @@
       failureRules: { resource: "energy", condition: "energy-zero", failureMessage: "MECHANISM ENERGY DEPLETED" },
       cuckooWeights: [{ pivotX: 0.5, pivotY: 0.09, length: 0.41, amplitude: 0.78, speed: 1.65, phase: 0.4 }],
       lesson: {
-        chapter: CHAPTER_THREE, title: "The Cuckoo Awakens", objective: "Keep the double-dispersed beam clear of the moving cuckoo weight and restore the final chime.",
+        chapter: CHAPTER_TWO, title: "The Cuckoo Awakens", objective: "Keep the double-dispersed beam clear of the moving cuckoo weight and restore the final chime.",
         tutorial: "The cuckoo weight swings through the observatory and can block a resonant capture when it comes close to the pendulum bob. Watch the warning, avoid contact to preserve mechanism energy, and use the brief recovery shield after a hit to find a safe route. Align both prisms and catch three notes.",
         targetPattern: "Moving cuckoo weight · two-prism colour paths · Aetherium's 3-line archive signature.",
         completionCondition: "Avoid the moving weight, catch 3 resonant notes, and correctly match all three Aetherium lines.",
@@ -306,7 +302,7 @@
         { pivotX: 0.5, pivotY: 0.1, length: 0.4, amplitude: 0.62, speed: 0.83, phase: 4.1 }
       ],
       lesson: {
-        chapter: CHAPTER_FOUR, title: "Unsynchronized Chaos", objective: "Read three independent cuckoo swings and catch three clear resonances.",
+        chapter: CHAPTER_TWO, title: "Unsynchronized Chaos", objective: "Read three independent cuckoo swings and catch three clear resonances.",
         tutorial: "Three cuckoo weights swing independently, each with its own speed and phase. Watch the proximity warning and protect mechanism energy by avoiding contact. A hit grants a brief recovery shield; use that time to clear the active pendulum's path. Recalibrate both prisms as the temperature cycles, then compare the unknown spectrum with the archive.",
         targetPattern: "Three unsynchronized moving weights · double dispersion · Vesperium's 4-line fingerprint.",
         completionCondition: "Avoid all three moving weights, catch 3 resonant notes, and match all four Vesperium lines.",
@@ -328,7 +324,7 @@
         { pivotX: 0.5, pivotY: 0.09, length: 0.43, amplitude: 0.68, speed: 0.96, phase: 5.3 }
       ],
       lesson: {
-        chapter: CHAPTER_FOUR, title: "The Shifting Chamber", objective: "Recalibrate the double spectroscope through both thermal phases while avoiding three moving weights.",
+        chapter: CHAPTER_TWO, title: "The Shifting Chamber", objective: "Recalibrate the double spectroscope through both thermal phases while avoiding three moving weights.",
         tutorial: "The chamber is never still: temperature shifts both prism mounts while three cuckoo weights swing at different rates. Follow the wider proximity warnings, preserve energy, and use the shorter recovery shield after impact. Compensate for thermal drift in both phases, stabilize the route through both prisms, and capture only when the active pendulum's path is clear.",
         targetPattern: "Three independently moving weights · thermal expansion and contraction · Meridianite's 5-line fingerprint.",
         completionCondition: "Observe expansion and contraction, avoid all three weights, catch 4 resonant notes, and match all five Meridianite lines.",
