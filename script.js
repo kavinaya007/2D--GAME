@@ -62,6 +62,7 @@
     streakMaximum: document.querySelector("#streak-maximum"),
     spectrumDifficulty: document.querySelector("#spectrum-difficulty"),
     spectrumProgress: document.querySelector("#spectrum-progress"),
+    progressionStatus: document.querySelector("#progression-status"),
     sampleSpectrum: document.querySelector("#sample-spectrum"),
     sampleLineCount: document.querySelector("#sample-line-count"),
     sampleWavelengths: document.querySelector("#sample-wavelengths"),
@@ -289,6 +290,7 @@
   const WAVELENGTH_MIN = 380;
   const WAVELENGTH_MAX = 700;
   const WAVELENGTH_TOLERANCE = 0.75;
+  const PROGRESSION_STORAGE_KEY = "pendulum-chime-spectroscope-progress-v1";
 
   function getDispersionAngle(wavelength) {
     const wavelengthMicrons = wavelength / 1000;
@@ -478,21 +480,82 @@
       this.activeLock = null;
       this.candidates = [];
       this.unlockedLevel = 1;
-      this.completedLocks = 0;
+      this.completedLevels = new Set();
+      this.openLocks = new Set();
+      this.loadProgress();
       this.renderWavelengthAxis();
       this.renderLevelAvailability();
+    }
+
+    loadProgress() {
+      try {
+        const savedProgress = window.localStorage.getItem(PROGRESSION_STORAGE_KEY);
+        if (!savedProgress) return;
+
+        const progress = JSON.parse(savedProgress);
+        if (!progress || progress.version !== 1 || !Array.isArray(progress.completedLevels)) {
+          throw new Error("Saved progression has an unsupported format.");
+        }
+
+        const validLevels = progress.completedLevels.filter((index) =>
+          Number.isInteger(index) && index >= 1 && index <= LEVEL_COUNT);
+        const orderedLevels = [...new Set(validLevels)].sort((first, second) => first - second);
+        const isSequential = orderedLevels.every((index, position) => index === position + 1);
+        const hasInvalidValues = validLevels.length !== progress.completedLevels.length;
+        const hasDuplicateValues = orderedLevels.length !== validLevels.length;
+        if (hasInvalidValues || hasDuplicateValues || !isSequential) {
+          throw new Error("Saved progression contains an invalid or incomplete level sequence.");
+        }
+
+        this.completedLevels = new Set(orderedLevels);
+        this.openLocks = new Set(orderedLevels);
+        this.updateUnlockedLevel();
+      } catch (error) {
+        console.error("Could not load saved level progression.", error);
+        this.showProgressionStorageWarning();
+      }
+    }
+
+    saveProgress() {
+      const progress = {
+        version: 1,
+        completedLevels: [...this.completedLevels].sort((first, second) => first - second)
+      };
+
+      try {
+        window.localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(progress));
+        elements.progressionStatus.hidden = true;
+      } catch (error) {
+        console.error("Could not save level progression.", error);
+        this.showProgressionStorageWarning();
+      }
+    }
+
+    showProgressionStorageWarning() {
+      elements.progressionStatus.textContent = "Progress storage is unavailable. Level wins will only be saved for this session.";
+      elements.progressionStatus.hidden = false;
+    }
+
+    updateUnlockedLevel() {
+      let nextLevel = 1;
+      while (nextLevel < LEVEL_COUNT && this.completedLevels.has(nextLevel)) nextLevel += 1;
+      this.unlockedLevel = nextLevel;
+    }
+
+    updateProgressDisplay() {
+      elements.spectrumProgress.textContent = `${String(this.openLocks.size).padStart(2, "0")} / ${String(LEVEL_COUNT).padStart(2, "0")}`;
     }
 
     renderLevelAvailability() {
       document.querySelectorAll(".level-card").forEach((card) => {
         const level = LEVELS[card.dataset.level];
         if (!level) return;
-        const completed = level.index <= this.completedLocks;
+        const completed = this.completedLevels.has(level.index);
         const locked = level.index > this.unlockedLevel;
         card.disabled = locked;
         card.classList.toggle("is-locked", locked);
         card.classList.toggle("is-completed", completed);
-        card.querySelector(".level-number span").textContent = completed ? "· OPENED" : locked ? "· SEALED" : "· READY";
+        card.querySelector(".level-number span").textContent = completed ? "· COMPLETE" : locked ? "· SEALED" : "· READY";
         card.querySelector(".level-card-cta").firstChild.textContent = completed ? "REPLAY LEVEL " : locked ? "LOCKED " : "BEGIN TRIAL ";
         card.setAttribute("aria-label", `${level.name.replace("THE ", "")}, level ${level.index}${locked ? ", locked" : completed ? ", unlocked and completed" : ", ready to play"}`);
       });
@@ -516,8 +579,9 @@
       this.currentLevel = level;
       this.activeLock = new ElementalLock(level.lock, ELEMENTS[level.lock.target]);
       this.candidates = level.lock.candidates.map((id) => ELEMENTS[id]);
+      this.openLocks = new Set(this.completedLevels);
       elements.spectrumDifficulty.textContent = level.lock.difficulty;
-      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / ${String(LEVEL_COUNT).padStart(2, "0")}`;
+      this.updateProgressDisplay();
       elements.availableElementCount.textContent = `${String(this.candidates.length).padStart(2, "0")} REFERENCES`;
       elements.fictionalNote.hidden = !this.activeLock.target.fictional;
       elements.lockObjective.textContent = level.lock.objective;
@@ -528,8 +592,12 @@
     }
 
     completeLesson(levelIndex) {
-      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
+      this.completedLevels.add(levelIndex);
+      this.openLocks.add(levelIndex);
+      this.updateUnlockedLevel();
+      this.saveProgress();
       this.renderLevelAvailability();
+      this.updateProgressDisplay();
     }
 
     renderOptions() {
@@ -673,8 +741,8 @@
 
     unlockActiveLock(candidate) {
       const levelIndex = this.currentLevel.index;
-      this.completedLocks = Math.max(this.completedLocks, levelIndex);
-      elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / ${String(LEVEL_COUNT).padStart(2, "0")}`;
+      this.openLocks.add(levelIndex);
+      this.updateProgressDisplay();
       elements.lockButton.classList.add("is-unlocked");
       elements.lockButton.setAttribute("aria-label", `Level ${levelIndex} lock opened: ${candidate.name}`);
       elements.lockGlyph.textContent = candidate.symbol;
@@ -684,21 +752,7 @@
       this.renderLevelAvailability();
       this.sound.play(NOTES[Math.min(levelIndex - 1, NOTES.length - 1)]);
 
-      if (this.currentLevel.lesson) {
-        game.checkLessonCompletion();
-        return;
-      }
-
-      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
-      this.renderLevelAvailability();
-      const nextLevel = Object.values(LEVELS).find((level) => level.index === levelIndex + 1);
-      if (nextLevel) {
-        elements.nextLevelButton.textContent = `ACTIVATE NEXT LOCK · ${nextLevel.name.replace("THE ", "")} ↗`;
-        elements.nextLevelButton.hidden = false;
-      } else {
-        elements.spectrumResult.className = "comparison-result is-complete";
-        elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✦</span><span>ALL ${LEVEL_COUNT} ELEMENTAL LOCKS OPEN · THE SPECTRAL ARCHIVE IS RESTORED.</span>`;
-      }
+      game.checkLessonCompletion();
     }
   }
 
@@ -2399,7 +2453,9 @@
       const lesson = this.currentLevel.lesson;
       if (!lesson) return;
       const hasNote = this.notes >= lesson.requiredNotes;
-      const hasLock = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
+      const hasLock = this.spectrumPuzzle.activeLock
+        && this.spectrumPuzzle.activeLock.state === "unlocked"
+        && this.spectrumPuzzle.openLocks.has(this.currentLevel.index);
       const noteStatus = hasNote ? "RESONANCE CAUGHT" : `NOTE ${this.notes}/${lesson.requiredNotes}`;
       const lockStatus = hasLock ? "ELEMENT LOCK OPEN" : "ELEMENT LOCK SEALED";
       const requiredPhases = lesson.requiredThermalPhases || [];
@@ -2414,10 +2470,13 @@
       const lesson = this.currentLevel.lesson;
       if (!lesson || this.lessonCompleted) return;
       this.updateLessonProgress();
-      const lockOpened = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
+      const lockOpened = this.spectrumPuzzle.activeLock
+        && this.spectrumPuzzle.activeLock.state === "unlocked"
+        && this.spectrumPuzzle.openLocks.has(this.currentLevel.index);
       const thermalPhasesObserved = (lesson.requiredThermalPhases || [])
         .every((phase) => this.thermalObservedPhases.has(phase));
-      if (this.notes >= lesson.requiredNotes && lockOpened && thermalPhasesObserved) this.completeLesson();
+      const finalObjectiveReached = this.notes >= lesson.requiredNotes && lockOpened && thermalPhasesObserved;
+      if (finalObjectiveReached) this.completeLesson();
     }
 
     completeLesson() {
@@ -2697,6 +2756,11 @@
   game = new PendulumGame(renderer, sound);
 
   function startGame(level) {
+    if (!level || level.index > game.spectrumPuzzle.unlockedLevel) {
+      elements.feedback.textContent = "LEVEL SEALED · COMPLETE THE PREVIOUS LEVEL OBJECTIVE FIRST";
+      return;
+    }
+
     selectedLevel = level;
     elements.currentLevel.textContent = level.name;
     const levelId = Object.keys(LEVELS).find((id) => LEVELS[id] === level);
@@ -2723,7 +2787,11 @@
     canvas.focus({ preventScroll: true });
   }
 
-  document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
+  document.querySelector("#start-button").addEventListener("click", () => {
+    const nextLevel = Object.values(LEVELS).find((level) =>
+      level.index === game.spectrumPuzzle.unlockedLevel && !game.spectrumPuzzle.completedLevels.has(level.index));
+    startGame(nextLevel || LEVELS.shiftingChamber);
+  });
   document.querySelector("#stage-start-button").addEventListener("click", () => {
     if (game.lessonCompleted) {
       if (game.nextLevel && game.nextLevel.lesson) {

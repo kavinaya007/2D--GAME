@@ -230,6 +230,7 @@ h1 em { color: var(--gold); font-weight: 500; }
 .screen-heading h1 { font-size: clamp(36px, 5vw, 52px); }
 .screen-heading h1 em { color: var(--gold); font-weight: 500; }
 .screen-description { max-width: 520px; margin: 13px 0 0; color: #9ba5a5; font-size: 12px; line-height: 1.75; }
+.progression-status:not([hidden]) { color: #e4ad70; }
 .level-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .level-card { position: relative; display: flex; min-height: 267px; flex-direction: column; align-items: flex-start; padding: 20px 19px 17px; overflow: hidden; border: 1px solid rgba(191, 157, 99, .24); background: linear-gradient(150deg, rgba(20, 38, 48, .9), rgba(11, 23, 31, .94)); color: var(--ink); cursor: pointer; text-align: left; transition: transform .24s, border-color .24s, box-shadow .24s, background .24s; }
 .level-card::before { position: absolute; top: 0; left: 18px; width: 54px; height: 1px; content: ""; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .7; }
