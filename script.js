@@ -27,6 +27,13 @@
     thermalWarning: document.querySelector("#thermal-warning"),
     thermalWarningText: document.querySelector("#thermal-warning-text"),
     thermalProfile: document.querySelector("#thermal-profile"),
+    obstacleMonitor: document.querySelector("#obstacle-monitor"),
+    obstacleProfile: document.querySelector("#obstacle-profile"),
+    obstacleWarningText: document.querySelector("#obstacle-warning-text"),
+    obstacleEnergyTrack: document.querySelector("#obstacle-energy-track"),
+    obstacleEnergyFill: document.querySelector("#obstacle-energy-fill"),
+    obstacleEnergyValue: document.querySelector("#obstacle-energy-value"),
+    obstacleGuidance: document.querySelector("#obstacle-guidance"),
     mechanicalStability: document.querySelector("#mechanical-stability"),
     stabilityFill: document.querySelector("#stability-fill"),
     streak: document.querySelector("#streak-readout"),
@@ -209,16 +216,17 @@
     cuckooAwakens: {
       index: 8, name: "THE CUCKOO AWAKENS", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.15, damping: 0.024,
       opticalMode: "doublePrism",
-      cuckooWeights: [{ pivotX: 0.24, pivotY: 0.13, length: 0.29, amplitude: 0.9, speed: 1.65, phase: 0.4 }],
+      cuckooWeights: [{ pivotX: 0.5, pivotY: 0.09, length: 0.41, amplitude: 0.78, speed: 1.65, phase: 0.4 }],
       lesson: {
         chapter: CHAPTER_THREE, title: "The Cuckoo Awakens", objective: "Keep the double-dispersed beam clear of the moving cuckoo weight and restore the final chime.",
-        tutorial: "The cuckoo weight swings through the observatory and can block a resonant capture when it comes close to the pendulum bob. Watch its path, wait for a clear window, align both prisms, and route the beam into the lock. Catch three notes without striking the moving weight.",
+        tutorial: "The cuckoo weight swings through the observatory and can block a resonant capture when it comes close to the pendulum bob. Watch the warning, avoid contact to preserve mechanism energy, and use the brief recovery shield after a hit to find a safe route. Align both prisms and catch three notes.",
         targetPattern: "Moving cuckoo weight · two-prism colour paths · Aetherium's 3-line archive signature.",
         completionCondition: "Avoid the moving weight, catch 3 resonant notes, and correctly match all three Aetherium lines.",
         stageHint: "CUCKOO AWAKENS · WATCH THE MOVING WEIGHT · CLEAR THE BEAM · CATCH 3 NOTES",
         completionMessage: "The cuckoo weight is safely in motion and the Aetherium lock is open. The chamber beyond is stirring.",
         requiredNotes: 3
       },
+      obstacleRules: { damage: 18, recoverySeconds: 2, energyRecoveryPerSecond: 15, minimumCaptureEnergy: 20, warningDistance: 42 },
       thermal: { baseline: 57, referenceTemperature: 57, amplitude: 22, period: 12, warningLow: 34, warningHigh: 78, criticalLow: 25, criticalHigh: 88, expansion: { prismMount: 0.00108, relayMount: 0.00148, frameShear: 0.00025, prismAngle: 0.0031 } },
       lock: { id: "cuckoo-lock", target: "aetherium", objective: "Verify the three-line Aetherium signature to stabilize the awakened mechanism.", difficulty: "Intermediate · five references", candidates: ["aetherium", "ferrumite", "noctilucium", "lithium", "helium"] }
     },
@@ -226,19 +234,20 @@
       index: 9, name: "UNSYNCHRONIZED CHAOS", captureWindow: 0.1, gravity: 9.81, pendulumLength: 2.05, damping: 0.025,
       opticalMode: "doublePrism",
       cuckooWeights: [
-        { pivotX: 0.12, pivotY: 0.13, length: 0.27, amplitude: 0.82, speed: 1.15, phase: 0.2 },
-        { pivotX: 0.88, pivotY: 0.16, length: 0.3, amplitude: 0.72, speed: 1.73, phase: 2.4 },
-        { pivotX: 0.5, pivotY: 0.1, length: 0.25, amplitude: 0.62, speed: 0.83, phase: 4.1 }
+        { pivotX: 0.27, pivotY: 0.13, length: 0.38, amplitude: 0.82, speed: 1.15, phase: 0.2 },
+        { pivotX: 0.73, pivotY: 0.16, length: 0.4, amplitude: 0.72, speed: 1.73, phase: 2.4 },
+        { pivotX: 0.5, pivotY: 0.1, length: 0.4, amplitude: 0.62, speed: 0.83, phase: 4.1 }
       ],
       lesson: {
         chapter: CHAPTER_FOUR, title: "Unsynchronized Chaos", objective: "Read three independent cuckoo swings and catch three clear resonances.",
-        tutorial: "Three cuckoo weights swing independently, each with its own speed and phase. Watch for a clear path around the active pendulum before pressing SPACE; a collision blocks the note. Recalibrate both prisms as the temperature cycles, then compare the unknown spectrum with the archive.",
+        tutorial: "Three cuckoo weights swing independently, each with its own speed and phase. Watch the proximity warning and protect mechanism energy by avoiding contact. A hit grants a brief recovery shield; use that time to clear the active pendulum's path. Recalibrate both prisms as the temperature cycles, then compare the unknown spectrum with the archive.",
         targetPattern: "Three unsynchronized moving weights · double dispersion · Vesperium's 4-line fingerprint.",
         completionCondition: "Avoid all three moving weights, catch 3 resonant notes, and match all four Vesperium lines.",
         stageHint: "UNSYNCHRONIZED CHAOS · TRACK THREE WEIGHTS · FIND A CLEAR WINDOW · CATCH 3 NOTES",
         completionMessage: "You found the rhythm between three independent weights and opened the Vesperium lock. The chamber is shifting.",
         requiredNotes: 3
       },
+      obstacleRules: { damage: 22, recoverySeconds: 1.7, energyRecoveryPerSecond: 11, minimumCaptureEnergy: 20, warningDistance: 52 },
       thermal: { baseline: 61, referenceTemperature: 61, amplitude: 20, period: 11, warningLow: 38, warningHigh: 80, criticalLow: 28, criticalHigh: 91, expansion: { prismMount: 0.00116, relayMount: 0.00158, frameShear: 0.00028, prismAngle: 0.0034 } },
       lock: { id: "vesperium-lock", target: "vesperium", objective: "Identify Vesperium's four archive absorption lines.", difficulty: "Intermediate · five references", candidates: ["vesperium", "meridianite", "ferrumite", "noctilucium", "aetherium"] }
     },
@@ -246,13 +255,13 @@
       index: 10, name: "THE SHIFTING CHAMBER", captureWindow: 0.09, gravity: 9.81, pendulumLength: 1.95, damping: 0.026,
       opticalMode: "doublePrism",
       cuckooWeights: [
-        { pivotX: 0.1, pivotY: 0.12, length: 0.3, amplitude: 0.88, speed: 1.29, phase: 1.1 },
-        { pivotX: 0.9, pivotY: 0.11, length: 0.28, amplitude: 0.78, speed: 1.91, phase: 3.2 },
-        { pivotX: 0.48, pivotY: 0.09, length: 0.26, amplitude: 0.68, speed: 0.96, phase: 5.3 }
+        { pivotX: 0.26, pivotY: 0.12, length: 0.42, amplitude: 0.88, speed: 1.29, phase: 1.1 },
+        { pivotX: 0.74, pivotY: 0.11, length: 0.4, amplitude: 0.78, speed: 1.91, phase: 3.2 },
+        { pivotX: 0.5, pivotY: 0.09, length: 0.43, amplitude: 0.68, speed: 0.96, phase: 5.3 }
       ],
       lesson: {
         chapter: CHAPTER_FOUR, title: "The Shifting Chamber", objective: "Recalibrate the double spectroscope through both thermal phases while avoiding three moving weights.",
-        tutorial: "The chamber is never still: temperature shifts both prism mounts while three cuckoo weights swing at different rates. Watch for a stable route through prism A and prism B, compensate for thermal drift in both phases, and only attempt a resonant capture when the active pendulum's path is clear.",
+        tutorial: "The chamber is never still: temperature shifts both prism mounts while three cuckoo weights swing at different rates. Follow the wider proximity warnings, preserve energy, and use the shorter recovery shield after impact. Compensate for thermal drift in both phases, stabilize the route through both prisms, and capture only when the active pendulum's path is clear.",
         targetPattern: "Three independently moving weights · thermal expansion and contraction · Meridianite's 5-line fingerprint.",
         completionCondition: "Observe expansion and contraction, avoid all three weights, catch 4 resonant notes, and match all five Meridianite lines.",
         requiredThermalPhases: ["EXPANSION", "CONTRACTION"],
@@ -260,6 +269,7 @@
         completionMessage: "You mastered the moving chamber, compensated for both thermal phases, and decoded the final Meridianite fingerprint. The observatory is restored.",
         requiredNotes: 4
       },
+      obstacleRules: { damage: 25, recoverySeconds: 1.4, energyRecoveryPerSecond: 8, minimumCaptureEnergy: 20, warningDistance: 62 },
       thermal: { baseline: 64, referenceTemperature: 64, amplitude: 24, period: 10, warningLow: 38, warningHigh: 86, criticalLow: 27, criticalHigh: 98, expansion: { prismMount: 0.00128, relayMount: 0.00174, frameShear: 0.00032, prismAngle: 0.0038 } },
       lock: { id: "shifting-lock", target: "meridianite", objective: "Match Meridianite's five programmed absorption lines.", difficulty: "Intermediate · six references", candidates: ["meridianite", "vesperium", "aetherium", "ferrumite", "noctilucium", "lithium"] }
     }
@@ -725,7 +735,7 @@
       }));
     }
 
-    draw(time, angle, running, selectedNodeIndex, lightIntensity, pendulumLength, opticalNodes, selectedOpticalNodeIndex, opticalPath, additionalPendulums, activePendulumIndex, cuckooWeights, cuckooWeightAngles, threatenedCuckooIndices) {
+    draw(time, angle, running, selectedNodeIndex, lightIntensity, pendulumLength, opticalNodes, selectedOpticalNodeIndex, opticalPath, additionalPendulums, activePendulumIndex, cuckooWeights, cuckooWeightAngles, warningCuckooIndices, collisionCuckooIndices, recoveringFromCollision) {
       const { width, height, context: ctx } = this;
       const animationTime = this.reduceMotion ? 0 : time;
       this.drawRoom(animationTime);
@@ -734,11 +744,24 @@
       const lockIlluminated = lightIntensity > 0 && opticalPath.outputAligned;
       this.drawPendulum(animationTime, angle, running, activePendulumIndex === 0 ? selectedNodeIndex : -1, lockIlluminated, pendulumLength);
       this.drawAdditionalPendulums(animationTime, additionalPendulums, activePendulumIndex, selectedNodeIndex, lockIlluminated);
+      if (recoveringFromCollision) {
+        const activeAngle = activePendulumIndex === 0 ? angle : additionalPendulums[activePendulumIndex - 1].angle;
+        const activeLength = activePendulumIndex === 0 ? pendulumLength : additionalPendulums[activePendulumIndex - 1].length;
+        const pivotX = activePendulumIndex === 0 ? width / 2 : width * 0.24;
+        const pivotY = activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
+        const bobLength = Math.min(height * 0.67, width * 0.43) * activeLength / REFERENCE_PENDULUM_LENGTH;
+        const bobRadius = activePendulumIndex === 0
+          ? Math.max(16, Math.min(width * 0.027, 23))
+          : Math.max(13, Math.min(width * 0.022, 19));
+        this.drawRecoveryShield(animationTime, pivotX + Math.sin(activeAngle) * bobLength, pivotY + Math.cos(activeAngle) * bobLength, bobRadius);
+      }
       cuckooWeights.forEach((weight, index) => {
         this.drawCuckooWeight(
           weight,
           cuckooWeightAngles[index] || 0,
-          threatenedCuckooIndices.includes(index),
+          warningCuckooIndices.includes(index),
+          collisionCuckooIndices.includes(index),
+          animationTime,
           index,
           cuckooWeights.length
         );
@@ -1213,28 +1236,61 @@
       });
     }
 
-    drawCuckooWeight(config, angle, threatened, index, count) {
+    drawCuckooWeight(config, angle, warning, collided, time, index, count) {
       const { width, height, context: ctx } = this;
       const pivotX = width * config.pivotX;
       const pivotY = height * config.pivotY;
       const length = Math.min(height * config.length, width * 0.34);
       const weightX = pivotX + Math.sin(angle) * length;
       const weightY = pivotY + Math.cos(angle) * length;
+      const chainEndY = weightY - 15 * 0.55;
       ctx.save();
-      ctx.strokeStyle = "#6d5636";
-      ctx.lineWidth = 5;
+      this.drawChainLinks(pivotX, pivotY + 4, weightX, chainEndY);
+      ctx.save();
+      const chainLength = Math.hypot(weightX - pivotX, chainEndY - pivotY - 4);
+      const shimmerRange = Math.max(1, chainLength - 14);
+      const shimmerPosition = 7 + ((time * 0.035 + config.phase * 9) % shimmerRange);
+      ctx.translate(pivotX, pivotY + 4);
+      ctx.rotate(Math.atan2(chainEndY - pivotY - 4, weightX - pivotX));
+      ctx.shadowColor = "#ffe4a0";
+      ctx.shadowBlur = 9;
+      ctx.fillStyle = "#f4d58c";
       ctx.beginPath();
-      ctx.moveTo(pivotX, pivotY);
-      ctx.lineTo(weightX, weightY);
-      ctx.stroke();
-      ctx.strokeStyle = "#d5b875";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.ellipse(shimmerPosition, 0, 3.8, 2.2, 0.35, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      if (warning || collided) {
+        ctx.save();
+        ctx.strokeStyle = collided ? "#ff7569" : "#edc16e";
+        ctx.lineWidth = collided ? 2 : 1.2;
+        ctx.globalAlpha = collided ? 0.88 : 0.48 + (Math.sin(time * 0.008 + config.phase) + 1) * 0.18;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = collided ? 14 : 8;
+        ctx.beginPath();
+        ctx.arc(weightX, weightY, collided ? 23 : 21, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
       this.drawBob(weightX, weightY, 15);
-      ctx.fillStyle = threatened ? "#ffb06e" : "#dfc27e";
+      ctx.fillStyle = collided ? "#ff7569" : warning ? "#edc16e" : "#dfc27e";
       ctx.font = "7px monospace";
       ctx.textAlign = "center";
       ctx.fillText(count > 1 ? `CUCKOO ${index + 1}` : "CUCKOO", weightX, weightY + 27);
+      ctx.restore();
+    }
+
+    drawRecoveryShield(time, x, y, radius) {
+      const ctx = this.context;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 213, 132, 0.82)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.lineDashOffset = -time * 0.025;
+      ctx.shadowColor = "#f5c66f";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(x, y, radius + 8 + Math.sin(time * 0.01) * 2, 0, TAU);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1689,6 +1745,9 @@
       this.prismRotation = 0;
       this.secondPrismRotation = 0;
       this.cuckooWeightAngles = [];
+      this.obstacleEnergy = 100;
+      this.collisionRecoveryUntil = 0;
+      this.cuckooProximity = { collisionIndices: [], warningIndices: [] };
       elements.selectedNode.textContent = "02";
       elements.activeOpticalNode.textContent = "A";
       elements.prismAngle.textContent = "0°";
@@ -1896,6 +1955,20 @@
         swingCount: 0
       }));
       this.cuckooWeightAngles = [];
+      this.obstacleEnergy = 100;
+      this.collisionRecoveryUntil = 0;
+      this.cuckooProximity = { collisionIndices: [], warningIndices: [] };
+      elements.obstacleMonitor.hidden = !(level.cuckooWeights && level.cuckooWeights.length);
+      elements.obstacleMonitor.dataset.condition = "clear";
+      elements.obstacleProfile.textContent = level.cuckooWeights
+        ? `${level.cuckooWeights.length} MOVING ${level.cuckooWeights.length === 1 ? "WEIGHT" : "WEIGHTS"} · INDEPENDENT SWINGS`
+        : "— MOVING WEIGHTS";
+      elements.obstacleEnergyTrack.setAttribute("aria-valuenow", "100");
+      elements.obstacleEnergyFill.style.width = "100%";
+      elements.obstacleEnergyValue.textContent = "100%";
+      elements.obstacleWarningText.textContent = level.cuckooWeights
+        ? "CLEAR · WATCH THE SWINGING WEIGHTS" : "CLEAR · NO MOVING WEIGHTS";
+      elements.obstacleGuidance.textContent = "Contact drains energy. Recover behind the temporary shield.";
       this.swingCount = 1;
       this.lightUntil = 0;
       this.lightStartedAt = 0;
@@ -2211,9 +2284,9 @@
       return true;
     }
 
-    getCuckooCollisionIndices() {
+    getCuckooProximity() {
       const cuckooWeights = this.currentLevel.cuckooWeights || [];
-      if (!cuckooWeights.length) return [];
+      if (!cuckooWeights.length) return { collisionIndices: [], warningIndices: [] };
       const { width, height } = this.renderer;
       const pendulumPivotX = this.activePendulumIndex === 0 ? width / 2 : width * 0.24;
       const pendulumPivotY = this.activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
@@ -2221,18 +2294,90 @@
         * this.activePendulumLength / REFERENCE_PENDULUM_LENGTH;
       const pendulumX = pendulumPivotX + Math.sin(this.activePendulumAngle) * pendulumLength;
       const pendulumY = pendulumPivotY + Math.cos(this.activePendulumAngle) * pendulumLength;
-      const collisionRadius = Math.max(17, Math.min(width * 0.027, 24)) + 15;
-      return cuckooWeights.reduce((collisions, cuckoo, index) => {
+      const pendulumRadius = this.activePendulumIndex === 0
+        ? Math.max(16, Math.min(width * 0.027, 23))
+        : Math.max(13, Math.min(width * 0.022, 19));
+      const collisionRadius = pendulumRadius + 15;
+      const warningRadius = collisionRadius + this.currentLevel.obstacleRules.warningDistance;
+      const proximity = { collisionIndices: [], warningIndices: [] };
+      cuckooWeights.forEach((cuckoo, index) => {
         const angle = this.cuckooWeightAngles[index] || 0;
-        const cuckooX = width * cuckoo.pivotX + Math.sin(angle) * Math.min(height * cuckoo.length, width * 0.34);
-        const cuckooY = height * cuckoo.pivotY + Math.cos(angle) * Math.min(height * cuckoo.length, width * 0.34);
-        if (Math.hypot(pendulumX - cuckooX, pendulumY - cuckooY) < collisionRadius) collisions.push(index);
-        return collisions;
-      }, []);
+        const weightLength = Math.min(height * cuckoo.length, width * 0.34);
+        const cuckooX = width * cuckoo.pivotX + Math.sin(angle) * weightLength;
+        const cuckooY = height * cuckoo.pivotY + Math.cos(angle) * weightLength;
+        const distance = Math.hypot(pendulumX - cuckooX, pendulumY - cuckooY);
+        if (distance <= collisionRadius) {
+          proximity.collisionIndices.push(index);
+          proximity.warningIndices.push(index);
+        } else if (distance <= warningRadius) {
+          proximity.warningIndices.push(index);
+        }
+      });
+      return proximity;
+    }
+
+    updateObstacleMonitor(proximity) {
+      const cuckooWeights = this.currentLevel.cuckooWeights || [];
+      if (!cuckooWeights.length) {
+        elements.obstacleMonitor.hidden = true;
+        return;
+      }
+
+      const recovering = this.elapsed < this.collisionRecoveryUntil;
+      const depleted = this.obstacleEnergy <= 0;
+      const capturesLocked = this.obstacleEnergy < this.currentLevel.obstacleRules.minimumCaptureEnergy;
+      const collisions = proximity.collisionIndices.length;
+      const warnings = proximity.warningIndices.length;
+      const condition = depleted ? "depleted"
+        : capturesLocked ? "low"
+          : recovering ? "recovering"
+          : collisions ? "collision"
+            : warnings ? "warning"
+              : this.obstacleEnergy < 35 ? "low" : "clear";
+      const warningText = depleted ? "ENERGY DEPLETED · RECOVERING"
+        : capturesLocked ? "LOW ENERGY · CAPTURES LOCKED"
+          : recovering ? "RECOVERY SHIELD · TEMPORARY PROTECTION"
+          : collisions ? "IMPACT · CLEAR THE WEIGHT PATH"
+            : warnings ? `WARNING · ${warnings} ${warnings === 1 ? "WEIGHT" : "WEIGHTS"} NEARBY`
+              : this.obstacleEnergy < 35 ? "LOW ENERGY · KEEP CLEAR TO RECHARGE"
+                : "CLEAR · WATCH THE SWINGING WEIGHTS";
+      const guidance = capturesLocked
+        ? `Captures resume at ${this.currentLevel.obstacleRules.minimumCaptureEnergy}% energy. Keep clear to recharge.`
+        : `Contact drains ${this.currentLevel.obstacleRules.damage} energy. Shield ${this.currentLevel.obstacleRules.recoverySeconds.toFixed(1)}s · recovery ${this.currentLevel.obstacleRules.energyRecoveryPerSecond}/s.`;
+
+      elements.obstacleMonitor.dataset.condition = condition;
+      elements.obstacleEnergyTrack.setAttribute("aria-valuenow", String(Math.round(this.obstacleEnergy)));
+      elements.obstacleEnergyFill.style.width = `${this.obstacleEnergy}%`;
+      elements.obstacleEnergyValue.textContent = `${Math.round(this.obstacleEnergy)}%`;
+      if (elements.obstacleWarningText.textContent !== warningText) elements.obstacleWarningText.textContent = warningText;
+      if (elements.obstacleGuidance.textContent !== guidance) elements.obstacleGuidance.textContent = guidance;
+    }
+
+    updateObstacleSystem(delta, proximity) {
+      const cuckooWeights = this.currentLevel.cuckooWeights || [];
+      if (!cuckooWeights.length) {
+        this.cuckooProximity = proximity;
+        this.updateObstacleMonitor(proximity);
+        return;
+      }
+
+      const rules = this.currentLevel.obstacleRules;
+      const recovering = this.elapsed < this.collisionRecoveryUntil;
+      if (!recovering && proximity.collisionIndices.length) {
+        this.obstacleEnergy = Math.max(0, this.obstacleEnergy - rules.damage);
+        this.collisionRecoveryUntil = this.elapsed + rules.recoverySeconds;
+        this.setStatus("COLLISION · RECOVERY SHIELD ACTIVE");
+        this.showFeedback(`IMPACT · ${rules.damage} ENERGY LOST · SHIELD ACTIVE`, true);
+      } else if (!recovering) {
+        this.obstacleEnergy = Math.min(100, this.obstacleEnergy + rules.energyRecoveryPerSecond * delta);
+      }
+
+      this.cuckooProximity = proximity;
+      this.updateObstacleMonitor(proximity);
     }
 
     isCuckooCollision() {
-      return this.getCuckooCollisionIndices().length > 0;
+      return this.getCuckooProximity().collisionIndices.length > 0;
     }
 
     activateLight() {
@@ -2346,6 +2491,11 @@
         this.setStatus(status);
         this.showFeedback(message, true);
       };
+
+      if (this.currentLevel.obstacleRules && this.obstacleEnergy < this.currentLevel.obstacleRules.minimumCaptureEnergy) {
+        miss("MECHANISM ENERGY LOW · WAIT FOR RECOVERY", "CAPTURES DISABLED UNTIL ENERGY RETURNS");
+        return;
+      }
 
       if (this.currentLevel.opticalMode !== "pendulum" && !alignment.incomingAligned) {
         miss("ALIGN NODE A WITH THE PENDULUM BEAM", "NODE A IS OUT OF ALIGNMENT");
@@ -2502,6 +2652,13 @@
           ? `P${this.activePendulumIndex + 1} · ${String(activeSwingCount).padStart(2, "0")}`
           : String(this.swingCount).padStart(2, "0");
       }
+      const obstacleProximity = this.getCuckooProximity();
+      if (this.running) {
+        this.updateObstacleSystem(delta, obstacleProximity);
+      } else {
+        this.cuckooProximity = obstacleProximity;
+        this.updateObstacleMonitor(obstacleProximity);
+      }
       const alignment = this.traceOpticalPath();
       elements.incomingAlignment.textContent = alignment.incomingAligned ? "OK" : "SEEK";
       elements.redirectedAlignment.textContent = alignment.outputAligned ? "OK" : "SEEK";
@@ -2524,7 +2681,9 @@
         this.activePendulumIndex,
         this.currentLevel.cuckooWeights || [],
         this.cuckooWeightAngles,
-        this.getCuckooCollisionIndices()
+        this.cuckooProximity.warningIndices,
+        this.cuckooProximity.collisionIndices,
+        this.elapsed < this.collisionRecoveryUntil
       );
       window.requestAnimationFrame(this.animate);
     }

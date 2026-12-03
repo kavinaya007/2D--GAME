@@ -157,7 +157,7 @@
           <li><span class="instruction-number">02</span><div><h2>Follow the lesson</h2><p>Chapter One introduces one control at a time: use <kbd>A</kbd>/<kbd>D</kbd> to guide the pendulum, then adjust prism A with <kbd>Q</kbd>/<kbd>E</kbd>, and finally position nodes A and B with <kbd>W</kbd>/<kbd>S</kbd> and the arrow keys. Temperature expands and contracts the mounts; watch the gauge and compensate for the shifting alignment.</p></div><span class="instruction-mark">◈</span></li>
           <li><span class="instruction-number">03</span><div><h2>Open the elemental locks</h2><p>Activate the current lock, then compare its dark absorption lines in nanometres with the reference elements. Every programmed line must align within ±0.75 nm. Incorrect choices reveal their wavelength offsets; a correct match opens the lock and releases the next level.</p></div><span class="instruction-mark">λ</span></li>
           <li><span class="instruction-number">04</span><div><h2>Route the spectrum</h2><p>Level Two sends a colour from prism A to the lock; Level Three adds node B. Level Seven and later use two dispersing prisms to create multiple colour paths. In Level Ten, temperature drift also shifts both prism mounts; recalibrate them before pressing <kbd>SPACE</kbd> to emit light.</p></div><span class="instruction-mark">◎</span></li>
-          <li><span class="instruction-number">05</span><div><h2>Watch the moving mechanisms</h2><p>Level Six asks you to catch notes from pendulums with different swing speeds. Level Eight introduces a moving cuckoo weight; Level Nine adds three unsynchronized weights, and Level Ten combines three moving hazards with thermal drift. Wait for a clear path before striking a note.</p></div><span class="instruction-mark">◷</span></li>
+          <li><span class="instruction-number">05</span><div><h2>Watch the moving mechanisms</h2><p>Level Six asks you to catch notes from pendulums with different swing speeds. Levels Eight through Ten add cuckoo weights and a proximity warning. A collision drains mechanism energy, then grants a brief shield against further hits. Energy recharges once you are clear; below 20%, captures pause until energy recovers.</p></div><span class="instruction-mark">◷</span></li>
           <li><span class="instruction-number">06</span><div><h2>Restore the melody</h2><p>The first five guided levels ask for one resonant note; later levels ask for two or three. Press <kbd>R</kbd> to restart or <kbd>ESC</kbd> to pause and open the game menu.</p></div><span class="instruction-mark">♫</span></li>
         </ol>
         <div class="screen-actions">
@@ -219,7 +219,7 @@
           </section>
 
           <div class="stage-frame">
-            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum and prism spectroscope in a clockmaker's attic. Use A and D to rotate the pendulum, drag optical nodes A and B or use W, S, and the arrow keys to position them, Q and E to rotate the prism, click a lock to select it, and press Space to emit white light."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Animated pendulum and prism spectroscope in a clockmaker's attic. Use A and D to rotate the pendulum, drag optical nodes A and B or use W, S, and the arrow keys to position them, Q and E to rotate the prism, click a lock to select it, and press Space to emit white light. Levels Eight through Ten include moving cuckoo weights, collision warnings, and mechanism energy."></canvas>
             <div class="stage-corner corner-tl" aria-hidden="true"></div>
             <div class="stage-corner corner-tr" aria-hidden="true"></div>
             <div class="stage-corner corner-bl" aria-hidden="true"></div>
@@ -279,6 +279,27 @@
                 <span id="stability-fill"></span>
               </div>
             </div>
+          </section>
+
+          <section class="obstacle-monitor" id="obstacle-monitor" data-condition="clear" hidden aria-label="Moving obstacle and mechanism energy monitor">
+            <div class="obstacle-monitor-heading">
+              <div>
+                <p class="obstacle-kicker">SWINGING WEIGHT HAZARDS</p>
+                <p class="obstacle-profile" id="obstacle-profile">— MOVING WEIGHTS</p>
+              </div>
+              <div class="obstacle-warning" id="obstacle-warning" role="status" aria-live="polite">
+                <span class="obstacle-status-light" aria-hidden="true"></span>
+                <span id="obstacle-warning-text">CLEAR · NO MOVING WEIGHTS</span>
+              </div>
+            </div>
+            <div class="obstacle-energy-row">
+              <span class="obstacle-energy-label">MECHANISM ENERGY</span>
+              <div class="obstacle-energy-track" id="obstacle-energy-track" role="meter" aria-label="Mechanism energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <span id="obstacle-energy-fill"></span>
+              </div>
+              <strong id="obstacle-energy-value">100%</strong>
+            </div>
+            <p class="obstacle-guidance" id="obstacle-guidance">Keep clear to recover energy. Contact briefly shields the mechanism.</p>
           </section>
 
           <div class="controls-hud" aria-label="Available game controls">
