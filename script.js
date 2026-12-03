@@ -10,6 +10,7 @@
     resultStats: document.querySelector("#run-results"),
     resultScore: document.querySelector("#result-score"),
     resultBestScore: document.querySelector("#result-best-score"),
+    resultStars: document.querySelector("#result-stars"),
     resultTime: document.querySelector("#result-time"),
     resultNotes: document.querySelector("#result-notes"),
     resultStreak: document.querySelector("#result-streak"),
@@ -22,6 +23,12 @@
     continueButton: document.querySelector("#continue-button"),
     restartLevelButton: document.querySelector("#restart-level-button"),
     resultMenuButton: document.querySelector("#result-menu-button"),
+    campaignScore: document.querySelector("#campaign-score"),
+    chapterRewardProgress: document.querySelector("#chapter-reward-progress"),
+    chapterRewards: document.querySelector("#chapter-rewards"),
+    chapterRewardBanner: document.querySelector("#chapter-reward-banner"),
+    chapterRewardTitle: document.querySelector("#chapter-reward-title"),
+    chapterRewardPoints: document.querySelector("#chapter-reward-points"),
     pauseOverlay: document.querySelector("#pause-overlay"),
     hint: document.querySelector("#stage-hint"),
     status: document.querySelector("#status-text"),
@@ -129,6 +136,12 @@
   const CHAPTER_TWO = "CHAPTER 2 · THE ELEMENTAL CODE";
   const CHAPTER_THREE = "CHAPTER 3 · THE UNSTABLE MECHANISM";
   const CHAPTER_FOUR = "CHAPTER 4 · THE SHIFTING CHAMBER";
+  const CHAPTERS = [
+    { id: "chapter-one", number: 1, title: "THE CLOCKMAKER'S SECRET", firstLevel: 1, lastLevel: 3, reward: "First Light Medallion", bonus: 300 },
+    { id: "chapter-two", number: 2, title: "THE ELEMENTAL CODE", firstLevel: 4, lastLevel: 5, reward: "Thermal Compass", bonus: 500 },
+    { id: "chapter-three", number: 3, title: "THE UNSTABLE MECHANISM", firstLevel: 6, lastLevel: 8, reward: "Pendulum Warden Crest", bonus: 750 },
+    { id: "chapter-four", number: 4, title: "THE SHIFTING CHAMBER", firstLevel: 9, lastLevel: 10, reward: "Meridian Master's Seal", bonus: 1000 }
+  ];
   const LEVELS = {
     apprentice: {
       index: 1, name: "THE FIRST SWING", captureWindow: 0.2, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
@@ -322,6 +335,12 @@
   const WAVELENGTH_MAX = 700;
   const WAVELENGTH_TOLERANCE = 0.75;
   const PROGRESSION_STORAGE_KEY = "pendulum-chime-spectroscope-progress-v1";
+
+  function calculatePerformanceStars(stats) {
+    const maximumScore = stats.requiredNotes * 125 + 450;
+    const performance = stats.score / maximumScore;
+    return performance >= 0.85 ? 3 : performance >= 0.65 ? 2 : 1;
+  }
 
   function getDispersionAngle(wavelength) {
     const wavelengthMicrons = wavelength / 1000;
@@ -525,7 +544,7 @@
         if (!savedProgress) return;
 
         const progress = JSON.parse(savedProgress);
-        if (!progress || ![1, 2].includes(progress.version) || !Array.isArray(progress.completedLevels)) {
+        if (!progress || ![1, 2, 3].includes(progress.version) || !Array.isArray(progress.completedLevels)) {
           throw new Error("Saved progression has an unsupported format.");
         }
 
@@ -541,16 +560,20 @@
 
         const completedLevels = new Set(orderedLevels);
         const levelStats = Object.create(null);
-        if (progress.version === 2) {
+        if (progress.version >= 2) {
           if (!progress.levelStats || typeof progress.levelStats !== "object" || Array.isArray(progress.levelStats)) {
             throw new Error("Saved level statistics are invalid.");
           }
           Object.entries(progress.levelStats).forEach(([key, stats]) => {
             const levelIndex = Number(key);
-            if (!Number.isInteger(levelIndex) || !completedLevels.has(levelIndex) || !this.isValidLevelStats(stats)) {
+            const missingStars = progress.version === 3 && (!Number.isInteger(stats && stats.stars) || stats.stars < 1 || stats.stars > 3);
+            if (!Number.isInteger(levelIndex) || !completedLevels.has(levelIndex) || !this.isValidLevelStats(stats) || missingStars) {
               throw new Error("Saved level statistics contain an invalid record.");
             }
-            levelStats[levelIndex] = stats;
+            levelStats[levelIndex] = {
+              ...stats,
+              stars: Number.isInteger(stats.stars) ? stats.stars : calculatePerformanceStars(stats)
+            };
           });
         }
 
@@ -558,7 +581,7 @@
         this.openLocks = new Set(orderedLevels);
         this.levelStats = levelStats;
         this.updateUnlockedLevel();
-        if (progress.version === 1) this.saveProgress();
+        if (progress.version < 3) this.saveProgress();
       } catch (error) {
         console.error("Could not load saved level progression.", error);
         this.showProgressionStorageWarning();
@@ -578,12 +601,13 @@
         && Number.isInteger(stats.failedCaptures) && stats.failedCaptures >= 0
         && Number.isInteger(stats.wrongMatches) && stats.wrongMatches >= 0
         && Number.isInteger(stats.collisions) && stats.collisions >= 0
-        && typeof stats.lockOpened === "boolean";
+        && typeof stats.lockOpened === "boolean"
+        && (stats.stars === undefined || (Number.isInteger(stats.stars) && stats.stars >= 1 && stats.stars <= 3));
     }
 
     saveProgress() {
       const progress = {
-        version: 2,
+        version: 3,
         completedLevels: [...this.completedLevels].sort((first, second) => first - second),
         levelStats: this.levelStats
       };
@@ -618,13 +642,70 @@
         if (!level) return;
         const completed = this.completedLevels.has(level.index);
         const locked = level.index > this.unlockedLevel;
+        const stats = this.levelStats[level.index];
+        const stars = stats ? stats.stars : completed ? 1 : 0;
+        let rating = card.querySelector(".level-card-stars");
+        if (!rating) {
+          rating = document.createElement("span");
+          rating.className = "level-card-stars";
+          card.insertBefore(rating, card.querySelector(".level-card-cta"));
+        }
+        rating.textContent = `${"★".repeat(stars)}${"☆".repeat(3 - stars)}`;
+        rating.setAttribute("aria-label", completed
+          ? `${stars} of 3 performance stars` : "Not completed yet");
         card.disabled = locked;
         card.classList.toggle("is-locked", locked);
         card.classList.toggle("is-completed", completed);
         card.querySelector(".level-number span").textContent = completed ? "· COMPLETE" : locked ? "· SEALED" : "· READY";
         card.querySelector(".level-card-cta").firstChild.textContent = completed ? "REPLAY LEVEL " : locked ? "LOCKED " : "BEGIN TRIAL ";
-        card.setAttribute("aria-label", `${level.name.replace("THE ", "")}, level ${level.index}${locked ? ", locked" : completed ? ", unlocked and completed" : ", ready to play"}`);
+        card.setAttribute("aria-label", `${level.name.replace("THE ", "")}, level ${level.index}${locked ? ", locked" : completed ? `, completed with ${stars} of 3 performance stars` : ", ready to play"}`);
       });
+      this.renderCampaignProgress();
+    }
+
+    isChapterComplete(chapter) {
+      for (let levelIndex = chapter.firstLevel; levelIndex <= chapter.lastLevel; levelIndex += 1) {
+        if (!this.completedLevels.has(levelIndex)) return false;
+      }
+      return true;
+    }
+
+    getCompletedChapterRewards() {
+      return CHAPTERS.filter((chapter) => this.isChapterComplete(chapter));
+    }
+
+    renderCampaignProgress() {
+      const earnedRewards = this.getCompletedChapterRewards();
+      const levelScore = Object.values(this.levelStats).reduce((total, stats) => total + stats.score, 0);
+      const rewardScore = earnedRewards.reduce((total, chapter) => total + chapter.bonus, 0);
+      elements.campaignScore.textContent = (levelScore + rewardScore).toLocaleString();
+      elements.chapterRewardProgress.textContent = `${earnedRewards.length} / ${CHAPTERS.length}`;
+
+      const fragment = document.createDocumentFragment();
+      CHAPTERS.forEach((chapter) => {
+        const earned = this.isChapterComplete(chapter);
+        const card = document.createElement("article");
+        card.className = `chapter-reward-card${earned ? " is-earned" : ""}`;
+        card.setAttribute("aria-label", `Chapter ${chapter.number} ${earned ? "complete" : "incomplete"}: ${chapter.reward}`);
+
+        const emblem = document.createElement("span");
+        emblem.className = "chapter-reward-emblem";
+        emblem.setAttribute("aria-hidden", "true");
+        emblem.textContent = earned ? "✦" : "◇";
+
+        const copy = document.createElement("span");
+        copy.className = "chapter-reward-copy";
+        const chapterLabel = document.createElement("small");
+        chapterLabel.textContent = `CHAPTER ${chapter.number}`;
+        const chapterTitle = document.createElement("strong");
+        chapterTitle.textContent = chapter.title;
+        const rewardLabel = document.createElement("span");
+        rewardLabel.textContent = earned ? `${chapter.reward} · +${chapter.bonus}` : "REWARD SEALED";
+        copy.append(chapterLabel, chapterTitle, rewardLabel);
+        card.append(emblem, copy);
+        fragment.append(card);
+      });
+      elements.chapterRewards.replaceChildren(fragment);
     }
 
     renderWavelengthAxis() {
@@ -2577,9 +2658,12 @@
         - this.wrongSpectralMatches * 25
         - this.obstacleCollisions * 20
       ));
+      const stars = this.lessonCompleted
+        ? calculatePerformanceStars({ score, requiredNotes: this.requiredNotes }) : 0;
 
       return {
         score,
+        stars,
         elapsedSeconds: Math.round(this.elapsed * 10) / 10,
         notes: this.notes,
         requiredNotes: this.requiredNotes,
@@ -2598,6 +2682,8 @@
       const savedBest = this.spectrumPuzzle.levelStats[this.currentLevel.index];
       elements.resultScore.textContent = String(stats.score);
       elements.resultBestScore.textContent = savedBest ? String(savedBest.score) : "—";
+      elements.resultStars.textContent = `${"★".repeat(stats.stars)}${"☆".repeat(3 - stats.stars)}`;
+      elements.resultStars.setAttribute("aria-label", `${stats.stars} of 3 performance stars`);
       elements.resultTime.textContent =
         `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`;
       elements.resultNotes.textContent = `${stats.notes}/${stats.requiredNotes}`;
@@ -2695,25 +2781,39 @@
       this.pressedKeys.clear();
       this.controlInput = 0;
       this.nextLevel = Object.values(LEVELS).find((level) => level.index === this.currentLevel.index + 1) || null;
+      const wasLevelCompleted = this.spectrumPuzzle.completedLevels.has(this.currentLevel.index);
       const runStats = this.getRunStatistics();
       this.spectrumPuzzle.completeLesson(this.currentLevel.index, runStats);
       if (this.nextLevel) selectedLevel = this.nextLevel;
 
-      const isChapterComplete = this.currentLevel.index === 3;
+      const completedChapter = CHAPTERS.find((chapter) =>
+        this.currentLevel.index >= chapter.firstLevel
+        && this.currentLevel.index <= chapter.lastLevel
+        && this.spectrumPuzzle.isChapterComplete(chapter));
+      const isChapterComplete = Boolean(completedChapter);
+      const newlyEarnedReward = isChapterComplete && !wasLevelCompleted;
       const nextLesson = this.nextLevel && this.nextLevel.lesson ? this.nextLevel.lesson : null;
       elements.nextLevelButton.hidden = true;
       elements.hint.classList.remove("is-visible");
-      elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE"
+      elements.chapterRewardBanner.hidden = !newlyEarnedReward;
+      if (newlyEarnedReward) {
+        elements.chapterRewardTitle.textContent = completedChapter.reward;
+        elements.chapterRewardPoints.textContent = `+${completedChapter.bonus}`;
+      }
+      elements.lessonProgress.textContent = isChapterComplete ? `CHAPTER ${completedChapter.number} COMPLETE · REWARD UNLOCKED`
         : this.nextLevel ? "LESSON COMPLETE · NEXT LEVEL UNLOCKED" : "LESSON COMPLETE · ARCHIVE RESTORED";
       elements.overlay.classList.add("is-complete");
       elements.overlay.classList.remove("is-hidden", "is-failed");
       elements.overlay.querySelector(".overlay-ring span").textContent = "✓";
-      elements.overlay.querySelector(".overlay-kicker").textContent = this.nextLevel
-        ? `VICTORY · LEVEL ${String(this.currentLevel.index).padStart(2, "0")} COMPLETE`
-        : "VICTORY · THE ARCHIVE IS RESTORED";
-      elements.overlay.querySelector(".overlay-copy").textContent = nextLesson
-        ? `${lesson.completionMessage} Next lesson: ${nextLesson.title}.`
-        : lesson.completionMessage;
+      elements.overlay.querySelector(".overlay-kicker").textContent = isChapterComplete
+        ? `CHAPTER ${completedChapter.number} COMPLETE · LEVEL ${String(this.currentLevel.index).padStart(2, "0")}`
+        : `VICTORY · LEVEL ${String(this.currentLevel.index).padStart(2, "0")} COMPLETE`;
+      elements.overlay.querySelector(".overlay-copy").textContent = [
+        lesson.completionMessage,
+        newlyEarnedReward ? `${completedChapter.reward} unlocked · +${completedChapter.bonus} campaign points.`
+          : completedChapter ? `${completedChapter.reward} was already earned.` : "",
+        nextLesson ? `Next lesson: ${nextLesson.title}.` : "All ten levels are complete. The archive is restored."
+      ].filter(Boolean).join(" ");
       elements.continueButton.innerHTML = nextLesson
         ? `CONTINUE · ${nextLesson.title.toUpperCase()} <span>↗</span>`
         : "CONTINUE · VIEW ARCHIVE <span>↗</span>";
@@ -2985,6 +3085,7 @@
     elements.resultActions.hidden = true;
     elements.stageStartButton.hidden = false;
     elements.continueButton.hidden = false;
+    elements.chapterRewardBanner.hidden = true;
     elements.overlay.querySelector(".overlay-ring span").textContent = "✦";
     elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
     elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";

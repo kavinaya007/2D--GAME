@@ -69,9 +69,16 @@
         <div class="screen-heading">
           <p class="eyebrow"><span class="eyebrow-line"></span> THE CLOCKMAKER'S SECRET · FIELD STUDY</p>
           <h1 id="level-title">Select a <em>level</em></h1>
-          <p class="screen-description">Match each programmed spectrum, open its elemental lock, and finish the level objective to unlock and save progress through all ten levels.</p>
+          <p class="screen-description">Complete each objective to unlock the next level. Earn up to three performance stars per level and collect a chapter reward at each finale. Progress saves locally.</p>
           <p class="screen-description" id="progression-status" role="status" aria-live="polite" hidden></p>
         </div>
+        <section class="campaign-progress" aria-label="Campaign rewards">
+          <div class="campaign-summary">
+            <div><span>CAMPAIGN SCORE</span><strong id="campaign-score">0</strong></div>
+            <div><span>CHAPTER REWARDS</span><strong id="chapter-reward-progress">0 / 4</strong></div>
+          </div>
+          <div class="chapter-reward-grid" id="chapter-rewards" aria-live="polite"></div>
+        </section>
         <div class="level-grid">
           <button class="level-card is-selected" type="button" data-level="apprentice" aria-pressed="true">
             <span class="level-number">01 <span>· READY</span></span>
@@ -232,6 +239,7 @@
               <section class="run-results" id="run-results" aria-label="Level result statistics" aria-live="polite" hidden>
                 <div><span>FINAL SCORE</span><strong id="result-score">0</strong></div>
                 <div><span>PERSONAL BEST</span><strong id="result-best-score">0</strong></div>
+                <div><span>PERFORMANCE</span><strong id="result-stars" aria-label="0 of 3 stars">☆☆☆</strong></div>
                 <div><span>TIME</span><strong id="result-time">00:00</strong></div>
                 <div><span>RESONANCES</span><strong id="result-notes">0/0</strong></div>
                 <div><span>BEST STREAK</span><strong id="result-streak">0</strong></div>
@@ -239,6 +247,14 @@
                 <div><span id="result-resource-label">HEALTH LEFT</span><strong id="result-resource">100%</strong></div>
                 <div><span>MISSES / ERRORS</span><strong id="result-mistakes">0 / 0</strong></div>
                 <div><span>COLLISIONS</span><strong id="result-collisions">0</strong></div>
+              </section>
+              <section class="chapter-reward-banner" id="chapter-reward-banner" aria-live="polite" hidden>
+                <span class="chapter-reward-emblem" aria-hidden="true">✧</span>
+                <span class="chapter-reward-copy">
+                  <small>CHAPTER REWARD UNLOCKED</small>
+                  <strong id="chapter-reward-title">—</strong>
+                </span>
+                <strong class="chapter-reward-points" id="chapter-reward-points">+0</strong>
               </section>
               <div class="result-actions" id="result-actions" hidden>
                 <button id="continue-button" class="stage-start" type="button">CONTINUE <span>↗</span></button>

@@ -115,6 +115,13 @@ h1 em { color: var(--gold); font-weight: 500; }
 .result-actions .stage-start { padding: 6px 0; }
 .result-actions #continue-button { color: #a9dbb9; }
 #stage-overlay [hidden] { display: none !important; }
+.chapter-reward-banner { display: flex; width: min(460px, 100%); align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 11px; border: 1px solid rgba(123, 194, 143, .46); background: rgba(25, 68, 51, .38); text-align: left; }
+.chapter-reward-emblem { display: grid; width: 31px; height: 31px; flex: 0 0 31px; place-items: center; border: 1px solid rgba(201, 168, 111, .36); border-radius: 50%; color: #e5ca83; font-size: 15px; }
+.chapter-reward-copy { display: grid; min-width: 0; gap: 3px; }
+.chapter-reward-copy small { color: #8fbd9b; font: 6px var(--mono); letter-spacing: .1em; }
+.chapter-reward-copy strong { overflow: hidden; color: #e9d8a8; font: 9px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.chapter-reward-copy > span { color: #a6b0a5; font: 7px var(--mono); }
+.chapter-reward-points { margin-left: auto; color: #b7e5a9; font: 11px var(--mono); white-space: nowrap; }
 .stage-start { border: 0; background: transparent; color: #ddc58e; cursor: pointer; font: 9px var(--mono); letter-spacing: .13em; }
 .stage-start:hover { color: #fff0c1; }
 .stage-start span { margin-left: 6px; }
@@ -245,6 +252,22 @@ h1 em { color: var(--gold); font-weight: 500; }
 .screen-heading h1 em { color: var(--gold); font-weight: 500; }
 .screen-description { max-width: 520px; margin: 13px 0 0; color: #9ba5a5; font-size: 12px; line-height: 1.75; }
 .progression-status:not([hidden]) { color: #e4ad70; }
+.campaign-progress { display: grid; gap: 10px; margin: 0 0 20px; padding: 12px; border: 1px solid rgba(195, 159, 96, .18); background: linear-gradient(120deg, rgba(20, 36, 43, .7), rgba(11, 23, 31, .75)); }
+.campaign-summary { display: flex; justify-content: space-between; gap: 14px; }
+.campaign-summary > div { display: grid; gap: 4px; }
+.campaign-summary span { color: #82908c; font: 7px var(--mono); letter-spacing: .1em; }
+.campaign-summary strong { color: #e0c989; font: 12px var(--mono); }
+.chapter-reward-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.chapter-reward-card { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 8px; border: 1px solid rgba(195, 159, 96, .15); background: rgba(5, 13, 18, .4); }
+.chapter-reward-card .chapter-reward-emblem { width: 25px; height: 25px; flex-basis: 25px; color: #70807b; font-size: 12px; }
+.chapter-reward-card .chapter-reward-copy small { color: #788782; }
+.chapter-reward-card .chapter-reward-copy strong { color: #9ba7a0; font-size: 7px; }
+.chapter-reward-card .chapter-reward-copy > span { overflow: hidden; color: #788782; font-size: 6px; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-reward-card.is-earned { border-color: rgba(123, 194, 143, .42); background: rgba(25, 68, 51, .2); }
+.chapter-reward-card.is-earned .chapter-reward-emblem { border-color: rgba(123, 194, 143, .48); color: #a8e0a9; text-shadow: 0 0 10px rgba(139, 218, 160, .5); }
+.chapter-reward-card.is-earned .chapter-reward-copy small { color: #8fbd9b; }
+.chapter-reward-card.is-earned .chapter-reward-copy strong { color: #e3d5ad; }
+.chapter-reward-card.is-earned .chapter-reward-copy > span { color: #b2d3a9; }
 .level-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .level-card { position: relative; display: flex; min-height: 267px; flex-direction: column; align-items: flex-start; padding: 20px 19px 17px; overflow: hidden; border: 1px solid rgba(191, 157, 99, .24); background: linear-gradient(150deg, rgba(20, 38, 48, .9), rgba(11, 23, 31, .94)); color: var(--ink); cursor: pointer; text-align: left; transition: transform .24s, border-color .24s, box-shadow .24s, background .24s; }
 .level-card::before { position: absolute; top: 0; left: 18px; width: 54px; height: 1px; content: ""; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .7; }
@@ -262,6 +285,8 @@ h1 em { color: var(--gold); font-weight: 500; }
 .level-card-copy { max-width: 245px; margin-top: 9px; color: #98a2a0; font-size: 11px; line-height: 1.7; }
 .level-card-meta { display: flex; gap: 10px; margin-top: auto; padding-top: 20px; color: #84908b; font: 8px var(--mono); letter-spacing: .1em; }
 .level-card-meta span { color: var(--gold); letter-spacing: .22em; }
+.level-card-stars { align-self: flex-start; margin-top: 10px; color: #667570; font: 12px var(--mono); letter-spacing: .13em; }
+.level-card.is-completed .level-card-stars { color: #e2c681; text-shadow: 0 0 10px rgba(226, 198, 129, .23); }
 .level-card-cta { position: relative; z-index: 1; display: flex; width: 100%; justify-content: space-between; margin-top: 15px; padding-top: 13px; border-top: 1px solid rgba(195, 159, 96, .15); color: var(--gold-bright); font: 8px var(--mono); letter-spacing: .13em; }
 .back-link { display: inline-flex; align-items: center; gap: 9px; margin-top: 30px; padding: 9px 0; border: 0; background: transparent; color: #c5b88f; cursor: pointer; font: 10px var(--mono); transition: color .2s, transform .2s; }
 .back-link:hover { color: var(--gold-bright); transform: translateX(-3px); }
@@ -467,6 +492,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .menu-seal .seal-star { top: 15px; }
   .menu-seal .seal-caption { margin-top: 22px; }
   .sub-screen { min-height: calc(100vh - 70px); padding: 48px 5px 35px; }
+  .chapter-reward-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .level-grid { grid-template-columns: 1fr; gap: 10px; }
   .level-card { min-height: 190px; padding: 16px; }
   .level-card-title { margin-top: 14px; }
@@ -494,6 +520,9 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .menu-actions { width: min(310px, 100%); }
   .menu-footnote { flex-wrap: wrap; font-size: 7px; }
   .sub-screen { padding-top: 35px; }
+  .campaign-progress { padding: 9px; }
+  .chapter-reward-card { gap: 6px; padding: 6px; }
+  .chapter-reward-card .chapter-reward-copy strong { font-size: 6px; }
   .screen-heading { margin-bottom: 24px; }
   .instruction-list li { grid-template-columns: 29px 1fr 26px; gap: 10px; padding: 16px 4px; }
   .instruction-list h2 { font-size: 15px; }
