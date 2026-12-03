@@ -463,6 +463,8 @@
     constructor() {
       this.enabled = false;
       this.audioContext = null;
+      this.masterGain = null;
+      this.effectTimes = new Map();
     }
 
     toggle() {
@@ -477,25 +479,155 @@
           return;
         }
         this.audioContext = this.audioContext || new AudioContextClass();
+        if (!this.masterGain) {
+          this.masterGain = this.audioContext.createGain();
+          this.masterGain.gain.value = 0.58;
+          this.masterGain.connect(this.audioContext.destination);
+        }
         if (this.audioContext.state === "suspended") this.audioContext.resume();
       }
     }
 
     play(frequency, duration = 0.32) {
-      if (!this.enabled || !this.audioContext) return;
+      this.playTone(frequency, duration, { volume: 0.15, attack: 0.012 });
+    }
 
+    playTone(frequency, duration, options = {}) {
+      if (!this.enabled || !this.audioContext || !this.masterGain) return;
+      const start = this.audioContext.currentTime + (options.delay || 0);
+      const safeDuration = Math.max(0.025, duration);
+      const peak = Math.max(0.0001, options.volume || 0.05);
       const oscillator = this.audioContext.createOscillator();
-      const gain = this.audioContext.createGain();
-      const now = this.audioContext.currentTime;
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      oscillator.connect(gain);
-      gain.connect(this.audioContext.destination);
-      oscillator.start(now);
-      oscillator.stop(now + duration);
+      const envelope = this.audioContext.createGain();
+      oscillator.type = options.type || "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      if (options.endFrequency && options.endFrequency !== frequency) {
+        oscillator.frequency.exponentialRampToValueAtTime(options.endFrequency, start + safeDuration);
+      }
+
+      const attack = Math.min(options.attack || 0.008, safeDuration * 0.4);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(peak, start + attack);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + safeDuration);
+
+      if (options.filter) {
+        const filter = this.audioContext.createBiquadFilter();
+        filter.type = options.filter;
+        filter.frequency.setValueAtTime(options.filterFrequency || 1400, start);
+        oscillator.connect(filter);
+        filter.connect(envelope);
+      } else {
+        oscillator.connect(envelope);
+      }
+      envelope.connect(this.masterGain);
+      oscillator.start(start);
+      oscillator.stop(start + safeDuration + 0.01);
+    }
+
+    playNoise(duration, volume, cutoff) {
+      if (!this.enabled || !this.audioContext || !this.masterGain) return;
+      const start = this.audioContext.currentTime;
+      const safeDuration = Math.max(0.025, duration);
+      const buffer = this.audioContext.createBuffer(1, Math.ceil(this.audioContext.sampleRate * safeDuration), this.audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
+
+      const source = this.audioContext.createBufferSource();
+      const filter = this.audioContext.createBiquadFilter();
+      const envelope = this.audioContext.createGain();
+      source.buffer = buffer;
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(cutoff, start);
+      envelope.gain.setValueAtTime(Math.max(volume, 0.0001), start);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + safeDuration);
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(this.masterGain);
+      source.start(start);
+      source.stop(start + safeDuration);
+    }
+
+    playEffect(effect, variation = 0) {
+      if (!this.enabled || !this.audioContext) return;
+      const cooldowns = {
+        pendulum: 100,
+        clock: 100,
+        gear: 110,
+        light: 140,
+        prism: 180,
+        correct: 180,
+        incorrect: 140,
+        unlock: 320,
+        cuckoo: 180,
+        collision: 420,
+        victory: 900,
+        defeat: 900
+      };
+      const key = effect === "gear" ? effect : `${effect}-${variation}`;
+      const now = performance.now();
+      if (now - (this.effectTimes.get(key) || -Infinity) < (cooldowns[effect] || 160)) return;
+      this.effectTimes.set(key, now);
+
+      switch (effect) {
+        case "pendulum": {
+          const pitch = variation % 2 ? 590 : 510;
+          this.playTone(pitch, 0.055, { type: "triangle", volume: 0.035, endFrequency: pitch * 0.72 });
+          break;
+        }
+        case "clock":
+          this.playTone(1480, 0.035, { type: "triangle", volume: 0.022, endFrequency: 980 });
+          this.playTone(92, 0.045, { volume: 0.018, delay: 0.008, endFrequency: 70 });
+          break;
+        case "gear":
+          this.playTone(150 + variation * 9, 0.085, { type: "sawtooth", volume: 0.024, endFrequency: 108, filter: "lowpass", filterFrequency: 620 });
+          this.playTone(620, 0.04, { type: "triangle", volume: 0.012, delay: 0.012, endFrequency: 420 });
+          break;
+        case "light":
+          this.playTone(320, 0.28, { volume: 0.075, endFrequency: 1040, attack: 0.035 });
+          this.playTone(640, 0.2, { type: "triangle", volume: 0.024, delay: 0.04, endFrequency: 1280 });
+          break;
+        case "prism":
+          [520, 780, 1040].forEach((pitch, index) => {
+            this.playTone(pitch, 0.16, { type: "triangle", volume: 0.032, delay: index * 0.045, endFrequency: pitch * 1.08 });
+          });
+          break;
+        case "correct":
+          [660, 880, 1108].forEach((pitch, index) => {
+            this.playTone(pitch, 0.2, { volume: 0.042, delay: index * 0.055 });
+          });
+          break;
+        case "incorrect":
+          this.playTone(247, 0.18, { type: "sawtooth", volume: 0.038, endFrequency: 174, filter: "lowpass", filterFrequency: 720 });
+          this.playTone(233, 0.12, { volume: 0.022, delay: 0.045, endFrequency: 196 });
+          break;
+        case "unlock":
+          [523, 659, 784, 1047].forEach((pitch, index) => {
+            this.playTone(pitch, 0.3, { volume: 0.052, delay: index * 0.085 });
+          });
+          this.playTone(1568, 0.42, { type: "triangle", volume: 0.025, delay: 0.27 });
+          break;
+        case "cuckoo":
+          this.playTone(392 + (variation % 3) * 55, 0.12, { type: "triangle", volume: 0.027, endFrequency: 330 });
+          this.playTone(196, 0.1, { volume: 0.02, delay: 0.03 });
+          break;
+        case "collision":
+          this.playNoise(0.14, 0.07, 520);
+          this.playTone(110, 0.2, { type: "sawtooth", volume: 0.065, endFrequency: 46, filter: "lowpass", filterFrequency: 360 });
+          this.playTone(840, 0.045, { type: "square", volume: 0.025, endFrequency: 260 });
+          break;
+        case "victory":
+          [523, 659, 784, 1047, 1319].forEach((pitch, index) => {
+            this.playTone(pitch, 0.42, { volume: 0.055, delay: index * 0.11 });
+          });
+          break;
+        case "defeat":
+          [392, 311, 233, 155].forEach((pitch, index) => {
+            this.playTone(pitch, 0.34, { type: "triangle", volume: 0.05, delay: index * 0.12, endFrequency: pitch * 0.88 });
+          });
+          break;
+        default:
+          this.effectTimes.delete(key);
+      }
     }
   }
 
@@ -862,10 +994,16 @@
         this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map(() => true));
         elements.spectrumResult.className = "comparison-result is-correct";
         elements.spectrumResult.innerHTML = `<span class="comparison-result-icon" aria-hidden="true">✓</span><span>MATCH CONFIRMED · ${candidate.name.toUpperCase()} — all ${this.activeLock.wavelengths.length} lines align within ±${WAVELENGTH_TOLERANCE.toFixed(2)} nm.</span>`;
+        this.sound.playEffect("correct", this.currentLevel.index);
+        game.flashStage("is-spectrum-match");
+        game.renderer.emitBurst(game.renderer.width / 2, game.renderer.height * 0.52, "#91e6ad", 22);
         this.unlockActiveLock(candidate);
       } else {
         game.wrongSpectralMatches += 1;
         game.applyFailureDamage("INCORRECT SPECTRAL MATCH");
+        this.sound.playEffect("incorrect", this.currentLevel.index);
+        game.flashStage("is-spectrum-miss");
+        game.renderer.emitBurst(game.renderer.width / 2, game.renderer.height * 0.52, "#f08c76", 9);
         this.renderSpectrum(elements.sampleSpectrum, this.activeLock.wavelengths, result.comparisons.map((line) => line.aligned));
         const alignedCount = result.comparisons.filter((line) => line.aligned).length;
         elements.spectrumResult.className = "comparison-result is-incorrect";
@@ -906,8 +1044,12 @@
       elements.lockTitle.textContent = `ELEMENTAL LOCK ${String(levelIndex).padStart(2, "0")} · OPEN`;
       elements.lockDescription.textContent = `${candidate.name} identified · ${this.activeLock.wavelengths.length} spectral lines verified.`;
       elements.lockState.textContent = "UNLOCKED";
-      this.renderLevelAvailability();
+      const opticalPath = game.traceOpticalPath();
+      this.sound.playEffect("unlock", levelIndex);
       this.sound.play(NOTES[Math.min(levelIndex - 1, NOTES.length - 1)]);
+      game.flashStage("is-unlocked");
+      game.renderer.emitBurst(opticalPath.target.x, opticalPath.target.y, "#a9f0b3", 28);
+      this.renderLevelAvailability();
 
       game.checkLessonCompletion();
     }
@@ -921,6 +1063,7 @@
       this.height = 0;
       this.pixelRatio = 1;
       this.particles = [];
+      this.effects = [];
       this.bobTrail = [];
       this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -978,6 +1121,7 @@
         );
       });
       this.drawSpectroscope(animationTime, lightIntensity, opticalNodes, selectedOpticalNodeIndex, opticalPath);
+      this.drawBurstEffects(time);
     }
 
     drawRoom(time) {
@@ -1309,6 +1453,63 @@
           ctx.fillRect(particle.x - 1, particle.y - 1, 2, 2);
         }
       }
+    }
+
+    emitBurst(x, y, color, count = 18) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      const particleCount = this.reduceMotion ? Math.min(count, 5) : count;
+      const birthTime = performance.now();
+      for (let index = 0; index < particleCount; index += 1) {
+        const angle = Math.random() * TAU;
+        const speed = this.reduceMotion ? 28 : 60 + Math.random() * 145;
+        this.effects.push({
+          type: "spark",
+          x, y,
+          velocityX: Math.cos(angle) * speed,
+          velocityY: Math.sin(angle) * speed,
+          radius: 1 + Math.random() * 2.4,
+          bornAt: birthTime,
+          lifetime: this.reduceMotion ? 260 : 520 + Math.random() * 360,
+          color
+        });
+      }
+      this.effects.push({ type: "ring", x, y, bornAt: birthTime, lifetime: this.reduceMotion ? 260 : 480, color });
+      if (this.effects.length > 240) this.effects.splice(0, this.effects.length - 240);
+    }
+
+    drawBurstEffects(time) {
+      this.effects = this.effects.filter((effect) => time - effect.bornAt < effect.lifetime);
+      if (!this.effects.length) return;
+      const ctx = this.context;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      this.effects.forEach((effect) => {
+        const progress = Math.max(0, (time - effect.bornAt) / effect.lifetime);
+        const alpha = 1 - progress;
+        if (effect.type === "ring") {
+          ctx.globalAlpha = alpha * 0.7;
+          ctx.strokeStyle = this.colorWithAlpha(effect.color, 0.8);
+          ctx.shadowColor = effect.color;
+          ctx.shadowBlur = 12 * alpha;
+          ctx.lineWidth = 1.5 * alpha + 0.4;
+          ctx.beginPath();
+          ctx.arc(effect.x, effect.y, 8 + progress * 56, 0, TAU);
+          ctx.stroke();
+          return;
+        }
+
+        const age = progress * effect.lifetime / 1000;
+        const x = effect.x + effect.velocityX * age;
+        const y = effect.y + effect.velocityY * age + 36 * age * age;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = effect.color;
+        ctx.shadowColor = effect.color;
+        ctx.shadowBlur = 9 * alpha;
+        ctx.beginPath();
+        ctx.arc(x, y, effect.radius * alpha, 0, TAU);
+        ctx.fill();
+      });
+      ctx.restore();
     }
 
     drawChamber(centerX, centerY, radius) {
@@ -1940,6 +2141,7 @@
       this.requiredNotes = LEVELS.apprentice.lesson.requiredNotes;
       this.running = false;
       this.elapsed = 0;
+      this.lastClockTickSecond = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = LEVELS.apprentice.thermal;
       this.currentTemperature = this.thermalConfiguration.referenceTemperature;
@@ -2160,6 +2362,7 @@
         slot.classList.remove("is-lit");
       });
       this.elapsed = 0;
+      this.lastClockTickSecond = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = level.thermal;
       this.health = level.failureRules.resource === "health" ? level.failureRules.maxHealth : 0;
@@ -2243,6 +2446,9 @@
         : Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
       const prismDirection = opticalMode === "pendulum" ? 0
         : Number(this.pressedKeys.has("e")) - Number(this.pressedKeys.has("q"));
+      if (pendulumDirection || horizontal || vertical || prismDirection) {
+        this.sound.playEffect("gear", prismDirection || pendulumDirection || horizontal || vertical);
+      }
       if (opticalMode === "doublePrism" && this.selectedOpticalNodeIndex === 1) {
         this.secondPrismRotation = Math.max(-0.65, Math.min(0.65, this.secondPrismRotation + prismDirection * delta * 0.8));
       } else {
@@ -2594,6 +2800,16 @@
         this.obstacleCollisions += 1;
         this.obstacleEnergy = Math.max(0, this.obstacleEnergy - rules.damage);
         this.collisionRecoveryUntil = this.elapsed + rules.recoverySeconds;
+        const { width, height } = this.renderer;
+        const pivotX = this.activePendulumIndex === 0 ? width / 2 : width * 0.24;
+        const pivotY = this.activePendulumIndex === 0 ? Math.max(36, height * 0.09) : Math.max(36, height * 0.13);
+        const pendulumLength = Math.min(height * 0.67, width * 0.43)
+          * this.activePendulumLength / REFERENCE_PENDULUM_LENGTH;
+        const impactX = pivotX + Math.sin(this.activePendulumAngle) * pendulumLength;
+        const impactY = pivotY + Math.cos(this.activePendulumAngle) * pendulumLength;
+        this.sound.playEffect("collision");
+        this.flashStage("is-collision");
+        this.renderer.emitBurst(impactX, impactY, "#f0785f", 26);
         this.setStatus("COLLISION · RECOVERY SHIELD ACTIVE");
         this.showFeedback(`IMPACT · ${rules.damage} ENERGY LOST · SHIELD ACTIVE`, true);
       } else if (!recovering) {
@@ -2721,6 +2937,9 @@
       elements.hint.classList.remove("is-visible");
       this.setStatus("LEVEL FAILED · RETRY TO CONTINUE");
       this.showFeedback(reason, true);
+      this.sound.playEffect("defeat");
+      this.flashStage("is-defeat");
+      this.renderer.emitBurst(this.renderer.width / 2, this.renderer.height / 2, "#f0785f", 32);
     }
 
     isCuckooCollision() {
@@ -2731,6 +2950,18 @@
       if (!this.running) return;
       this.lightStartedAt = performance.now();
       this.lightUntil = this.lightStartedAt + 1800;
+      const opticalPath = this.traceOpticalPath();
+      this.sound.playEffect("light");
+      if (this.currentLevel.opticalMode !== "pendulum") {
+        this.sound.playEffect("prism");
+        this.flashStage("is-prism");
+        this.renderer.emitBurst(opticalPath.nodeA.x, opticalPath.nodeA.y, "#a9ddff", 14);
+        if (opticalPath.mode === "doublePrism") {
+          this.renderer.emitBurst(opticalPath.nodeB.x, opticalPath.nodeB.y, "#d5b9ff", 10);
+        }
+      } else {
+        this.renderer.emitBurst(opticalPath.source.x, opticalPath.source.y, "#fff0bc", 12);
+      }
       this.capture();
     }
 
@@ -2820,6 +3051,9 @@
       this.renderRunStatistics(runStats);
       this.setStatus("LESSON COMPLETE");
       this.showFeedback("CHAPTER OBJECTIVE COMPLETE");
+      this.sound.playEffect("victory");
+      this.flashStage("is-victory");
+      this.renderer.emitBurst(this.renderer.width / 2, this.renderer.height * 0.45, "#f4d786", 36);
     }
 
     pause() {
@@ -2948,11 +3182,14 @@
       this.feedbackTimer = window.setTimeout(() => elements.feedback.classList.remove("is-visible"), 1300);
     }
 
-    flashStage() {
+    flashStage(effectClass = "is-captured") {
       const frame = canvas.parentElement;
-      frame.classList.remove("is-captured");
+      frame.classList.remove(
+        "is-captured", "is-spectrum-match", "is-spectrum-miss", "is-unlocked",
+        "is-collision", "is-prism", "is-victory", "is-defeat"
+      );
       void frame.offsetWidth;
-      frame.classList.add("is-captured");
+      frame.classList.add(effectClass);
     }
 
     animate(timestamp) {
@@ -2964,10 +3201,22 @@
       }
       if (this.running) {
         this.elapsed += delta;
+        const clockSecond = Math.floor(this.elapsed);
+        if (clockSecond > this.lastClockTickSecond) {
+          this.lastClockTickSecond = clockSecond;
+          this.sound.playEffect("clock", clockSecond);
+        }
         this.updateControls(delta);
+        const previousCuckooAngles = this.cuckooWeightAngles;
         this.cuckooWeightAngles = (this.currentLevel.cuckooWeights || []).map((cuckoo) =>
           cuckoo.amplitude * Math.sin(this.elapsed * cuckoo.speed + cuckoo.phase)
         );
+        this.cuckooWeightAngles.forEach((angle, index) => {
+          const previousAngle = previousCuckooAngles[index];
+          if (previousAngle !== undefined && ((previousAngle < 0 && angle >= 0) || (previousAngle > 0 && angle <= 0))) {
+            this.sound.playEffect("cuckoo", index);
+          }
+        });
         const steps = Math.max(1, Math.ceil(delta / (1 / 120)));
         const step = delta / steps;
         for (let index = 0; index < steps; index += 1) {
@@ -2980,6 +3229,7 @@
           if ((previousAngle > 0 && this.swingAngle <= 0) || (previousAngle < 0 && this.swingAngle >= 0)) {
             this.swingCount += 1;
             this.angularVelocity += Math.sign(this.angularVelocity) * this.escapementImpulse;
+            this.sound.playEffect("pendulum", 0);
           }
           if (this.swingAngle > MAX_PENDULUM_ANGLE) {
             this.swingAngle = MAX_PENDULUM_ANGLE;
@@ -3000,6 +3250,7 @@
             if ((previousAngle > 0 && pendulum.angle <= 0) || (previousAngle < 0 && pendulum.angle >= 0)) {
               pendulum.swingCount += 1;
               pendulum.angularVelocity += Math.sign(pendulum.angularVelocity) * this.escapementImpulse;
+              this.sound.playEffect("pendulum", pendulumIndex + 1);
             }
             if (pendulum.angle > MAX_PENDULUM_ANGLE) {
               pendulum.angle = MAX_PENDULUM_ANGLE;

@@ -133,6 +133,13 @@ h1 em { color: var(--gold); font-weight: 500; }
 .feedback.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .feedback.is-miss { color: #ba8f76; }
 .stage-frame.is-captured { animation: captured-flash .42s ease-out; }
+.stage-frame.is-spectrum-match { animation: spectral-match-flash .62s ease-out; }
+.stage-frame.is-spectrum-miss { animation: spectral-miss-flash .4s ease-out; }
+.stage-frame.is-unlocked { animation: unlock-flash .8s ease-out; }
+.stage-frame.is-prism { animation: prism-flash .48s ease-out; }
+.stage-frame.is-collision { animation: collision-flash .42s ease-out; }
+.stage-frame.is-victory { animation: victory-flash 1.1s ease-out; }
+.stage-frame.is-defeat { animation: defeat-flash .85s ease-out; }
 
 .game-info { display: flex; min-height: 81px; align-items: center; padding: 0 12px; }
 .info-block { display: flex; align-items: center; gap: 11px; }
@@ -484,6 +491,13 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 @keyframes lock-pulse { 0%, 100% { box-shadow: 0 0 8px rgba(227, 187, 105, .14), inset 0 0 8px rgba(227, 187, 105, .08); } 50% { box-shadow: 0 0 18px rgba(227, 187, 105, .38), inset 0 0 14px rgba(227, 187, 105, .18); } }
 @keyframes lock-release { 0% { box-shadow: 0 0 0 rgba(91, 220, 137, 0); } 45% { box-shadow: 0 0 32px rgba(91, 220, 137, .48); } 100% { box-shadow: 0 0 0 rgba(91, 220, 137, 0); } }
 @keyframes symbol-unlock { 0% { transform: rotate(-35deg) scale(.72); } 68% { transform: rotate(12deg) scale(1.18); } 100% { transform: rotate(0) scale(1); } }
+@keyframes spectral-match-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(103, 226, 159, 0); } 34% { box-shadow: inset 0 0 54px rgba(103, 226, 159, .22), 0 0 20px rgba(103, 226, 159, .24); } }
+@keyframes spectral-miss-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(240, 120, 95, 0); } 35% { box-shadow: inset 0 0 44px rgba(240, 120, 95, .18); } }
+@keyframes unlock-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(145, 230, 173, 0); } 42% { box-shadow: inset 0 0 72px rgba(145, 230, 173, .25), 0 0 26px rgba(145, 230, 173, .32); } }
+@keyframes prism-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(169, 221, 255, 0); } 38% { box-shadow: inset 0 0 46px rgba(169, 221, 255, .2); } }
+@keyframes collision-flash { 0%, 100% { transform: translateX(0); box-shadow: inset 0 0 0 rgba(240, 120, 95, 0); } 25% { transform: translateX(-3px); box-shadow: inset 0 0 50px rgba(240, 120, 95, .2); } 50% { transform: translateX(3px); } 75% { transform: translateX(-1px); } }
+@keyframes victory-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(244, 215, 134, 0); } 38% { box-shadow: inset 0 0 92px rgba(244, 215, 134, .27), 0 0 35px rgba(244, 215, 134, .35); } }
+@keyframes defeat-flash { 0%, 100% { box-shadow: inset 0 0 0 rgba(240, 120, 95, 0); } 36% { box-shadow: inset 0 0 74px rgba(240, 120, 95, .24); } }
 
 @media (max-width: 760px) {
   .menu-screen { min-height: calc(100vh - 70px); }
