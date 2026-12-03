@@ -97,6 +97,7 @@
   const PRISM_STEERING_LIMIT = 0.4;
   // Mount and frame coefficients are fractional expansion per °C; prismAngle is radians per °C.
   const CHAPTER_ONE = "CHAPTER 1 · THE CLOCKMAKER'S SECRET";
+  const CHAPTER_TWO = "CHAPTER 2 · THE ELEMENTAL CODE";
   const LEVELS = {
     apprentice: {
       index: 1, name: "THE FIRST SWING", captureWindow: 0.2, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
@@ -144,14 +145,33 @@
       lock: { id: "helium-lock", target: "helium", objective: "Identify Helium's eight-line absorption fingerprint.", difficulty: "Beginner · three references", candidates: ["hydrogen", "helium", "sodium"] }
     },
     lithiumVault: {
-      index: 4, name: "THE LITHIUM VAULT", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
-      thermal: { baseline: 50, referenceTemperature: 50, amplitude: 23, period: 14, warningLow: 33, warningHigh: 66, criticalLow: 25, criticalHigh: 75, expansion: { prismMount: 0.00076, relayMount: 0.0011, frameShear: 0.00018, prismAngle: 0.0025 } },
-      lock: { id: "lithium-lock", target: "lithium", objective: "Distinguish lithium's red and blue absorption lines.", difficulty: "Intermediate · wide spectral spread", candidates: ["aetherium", "helium", "lithium", "sodium"] }
+      index: 4, name: "THE ELEMENTAL CODE", captureWindow: 0.16, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
+      lesson: {
+        chapter: CHAPTER_TWO, title: "The Elemental Code", objective: "Read a complete absorption fingerprint to open the Lithium lock.",
+        tutorial: "Use the familiar A/B nodes and Q/E prism controls to route the beam to the lock. Activate it to reveal the unknown spectrum, then compare the number and positions of its dark lines with each reference; every line must match within ±0.75 nm. Select the resonance mark and press SPACE as the pendulum passes it to catch one note.",
+        targetPattern: "Lithium · 4 absorption lines · 413.257, 460.289, 610.354 and 670.776 nm.",
+        completionCondition: "Correctly identify all four Lithium lines and catch 1 resonant note.",
+        stageHint: "ELEMENTAL CODE · COMPARE EVERY LINE · IDENTIFY LITHIUM · CATCH 1 NOTE",
+        completionMessage: "The four-line Lithium code is solved. The temperature mystery is unlocked.",
+        requiredNotes: 1
+      },
+      thermal: { baseline: 48, referenceTemperature: 48, amplitude: 12, period: 20, warningLow: 37, warningHigh: 59, criticalLow: 30, criticalHigh: 66, expansion: { prismMount: 0.00065, relayMount: 0.0009, frameShear: 0.00014, prismAngle: 0.0019 } },
+      lock: { id: "lithium-lock", target: "lithium", objective: "Match Lithium's four programmed absorption lines.", difficulty: "Beginner · three references", candidates: ["lithium", "helium", "sodium"] }
     },
     aetheriumChamber: {
-      index: 5, name: "THE AETHERIUM CHAMBER", captureWindow: 0.10, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
-      thermal: { baseline: 54, referenceTemperature: 54, amplitude: 26, period: 12, warningLow: 34, warningHigh: 72, criticalLow: 26, criticalHigh: 82, expansion: { prismMount: 0.00088, relayMount: 0.00128, frameShear: 0.00022, prismAngle: 0.0029 } },
-      lock: { id: "aetherium-lock", target: "aetherium", objective: "Recognize the first fictional element's archive signature.", difficulty: "Advanced · fictional reference", candidates: ["noctilucium", "lithium", "aetherium", "helium", "hydrogen"] }
+      index: 5, name: "TEMPERATURE MYSTERY", captureWindow: 0.14, gravity: 9.81, pendulumLength: 2.6, damping: 0.022,
+      lesson: {
+        chapter: CHAPTER_TWO, title: "Temperature Mystery", objective: "Watch the mechanism expand and contract, then identify its spectral key.",
+        tutorial: "The thermal gauge cycles continuously. Watch its phase change from EXPANSION to CONTRACTION as warmer and cooler temperatures shift the prism and optical mounts. Recalibrate nodes A and B and the prism with dragging, W/S, arrow keys and Q/E. Observe both phases, then catch one note and match the absorption pattern.",
+        targetPattern: "Aetherium · 3 archive lines · 418.320, 532.740 and 641.080 nm.",
+        completionCondition: "Observe expansion and contraction, identify all three Aetherium lines, and catch 1 resonant note.",
+        requiredThermalPhases: ["EXPANSION", "CONTRACTION"],
+        stageHint: "TEMPERATURE MYSTERY · WATCH BOTH THERMAL PHASES · RECALIBRATE · MATCH AETHERIUM",
+        completionMessage: "You compensated for both thermal phases and solved the Aetherium signature. The next archive level is unlocked.",
+        requiredNotes: 1
+      },
+      thermal: { baseline: 44, referenceTemperature: 44, amplitude: 13, period: 18, warningLow: 34, warningHigh: 54, criticalLow: 27, criticalHigh: 61, expansion: { prismMount: 0.00072, relayMount: 0.001, frameShear: 0.00016, prismAngle: 0.002 } },
+      lock: { id: "aetherium-lock", target: "aetherium", objective: "Match Aetherium's three archive absorption lines.", difficulty: "Beginner · three references", candidates: ["aetherium", "lithium", "helium"] }
     },
     noctiluciumVault: {
       index: 6, name: "THE NOCTILUCIUM VAULT", captureWindow: 0.085, gravity: 9.81, pendulumLength: 2.4, damping: 0.023,
@@ -1596,6 +1616,13 @@
       this.currentTemperature = temperature;
       const changeRate = thermal.amplitude * (TAU / thermal.period) * Math.cos(cycleAngle);
       const phase = changeRate >= 0 ? "EXPANSION" : "CONTRACTION";
+      if ((this.running || this.paused) && this.thermalObservedPhases && !this.thermalObservedPhases.has(phase)) {
+        this.thermalObservedPhases.add(phase);
+        if (this.currentLevel.lesson && this.currentLevel.lesson.requiredThermalPhases) {
+          this.updateLessonProgress();
+          this.checkLessonCompletion();
+        }
+      }
       let condition = "normal";
       let warning = "NOMINAL · MECHANISM STABLE";
 
@@ -1642,6 +1669,7 @@
       this.paused = false;
       this.lessonCompleted = false;
       this.nextLevel = null;
+      this.thermalObservedPhases = new Set();
       this.requiredNotes = level.lesson ? level.lesson.requiredNotes : NOTES.length;
       const opticalMode = level.opticalMode || "twin";
       const lesson = level.lesson;
@@ -1675,7 +1703,6 @@
       this.elapsed = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = level.thermal;
-      this.updateThermalMonitor();
       this.swingAngle = MAX_SWING;
       this.pendulumLength = level.pendulumLength;
       this.angularVelocity = 0;
@@ -1705,6 +1732,7 @@
       this.notes = 0;
       this.streak = 0;
       this.lastCapture = -Infinity;
+      this.updateThermalMonitor();
       this.updateLessonProgress();
       elements.noteProgress.setAttribute("aria-label", `Zero of ${this.requiredNotes} notes found`);
       this.updateScore();
@@ -1959,7 +1987,12 @@
       const hasLock = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
       const noteStatus = hasNote ? "RESONANCE CAUGHT" : `NOTE ${this.notes}/${lesson.requiredNotes}`;
       const lockStatus = hasLock ? "ELEMENT LOCK OPEN" : "ELEMENT LOCK SEALED";
-      elements.lessonProgress.textContent = `${noteStatus} · ${lockStatus}`;
+      const requiredPhases = lesson.requiredThermalPhases || [];
+      const observedPhases = requiredPhases.filter((phase) => this.thermalObservedPhases.has(phase)).length;
+      const phaseStatus = requiredPhases.length
+        ? observedPhases === requiredPhases.length ? "BOTH THERMAL PHASES OBSERVED" : `THERMAL PHASES ${observedPhases}/${requiredPhases.length}`
+        : "";
+      elements.lessonProgress.textContent = [noteStatus, lockStatus, phaseStatus].filter(Boolean).join(" · ");
     }
 
     checkLessonCompletion() {
@@ -1967,7 +2000,9 @@
       if (!lesson || this.lessonCompleted) return;
       this.updateLessonProgress();
       const lockOpened = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
-      if (this.notes >= lesson.requiredNotes && lockOpened) this.completeLesson();
+      const thermalPhasesObserved = (lesson.requiredThermalPhases || [])
+        .every((phase) => this.thermalObservedPhases.has(phase));
+      if (this.notes >= lesson.requiredNotes && lockOpened && thermalPhasesObserved) this.completeLesson();
     }
 
     completeLesson() {
@@ -1983,20 +2018,22 @@
       if (this.nextLevel) selectedLevel = this.nextLevel;
 
       const isChapterComplete = this.currentLevel.index === 3;
+      const nextLesson = this.nextLevel && this.nextLevel.index <= 5 ? this.nextLevel.lesson : null;
       elements.nextLevelButton.hidden = true;
       elements.hint.classList.remove("is-visible");
-      elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE" : "LESSON COMPLETE · NEXT LESSON UNLOCKED";
+      elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE"
+        : this.nextLevel ? "LESSON COMPLETE · NEXT LEVEL UNLOCKED" : "LESSON COMPLETE · ARCHIVE RESTORED";
       elements.overlay.classList.add("is-complete");
       elements.overlay.classList.remove("is-hidden");
       elements.overlay.querySelector(".overlay-ring span").textContent = "✓";
       elements.overlay.querySelector(".overlay-kicker").textContent = isChapterComplete
         ? "CHAPTER ONE · COMPLETE"
-        : `CHAPTER ONE · LESSON ${this.currentLevel.index} COMPLETE`;
-      elements.overlay.querySelector(".overlay-copy").textContent = this.nextLevel && this.nextLevel.index <= 3
-        ? `${lesson.completionMessage} Next lesson: ${this.nextLevel.lesson.title}.`
+        : `LEVEL ${String(this.currentLevel.index).padStart(2, "0")} COMPLETE`;
+      elements.overlay.querySelector(".overlay-copy").textContent = nextLesson
+        ? `${lesson.completionMessage} Next lesson: ${nextLesson.title}.`
         : lesson.completionMessage;
-      document.querySelector("#stage-start-button").innerHTML = this.nextLevel && this.nextLevel.index <= 3
-        ? `CONTINUE · ${this.nextLevel.lesson.title.toUpperCase()} <span>↗</span>`
+      document.querySelector("#stage-start-button").innerHTML = nextLesson
+        ? `CONTINUE · ${nextLesson.title.toUpperCase()} <span>↗</span>`
         : "VIEW LEVEL ARCHIVE <span>↗</span>";
       this.setStatus("LESSON COMPLETE");
       this.showFeedback("CHAPTER OBJECTIVE COMPLETE");
@@ -2209,7 +2246,7 @@
   document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
   document.querySelector("#stage-start-button").addEventListener("click", () => {
     if (game.lessonCompleted) {
-      if (game.nextLevel && game.nextLevel.index <= 3) {
+      if (game.nextLevel && game.nextLevel.index <= 5) {
         startGame(game.nextLevel);
       } else {
         navigateTo("level-select");
