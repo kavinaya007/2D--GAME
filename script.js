@@ -40,6 +40,19 @@
     noteSlots: [...document.querySelectorAll(".note-slot")],
     noteProgress: document.querySelector("#note-slots"),
     currentLevel: document.querySelector("#current-level-name"),
+    chapterTitle: document.querySelector("#chapter-title"),
+    gameLevelTitle: document.querySelector("#game-level-title"),
+    lessonBrief: document.querySelector("#lesson-brief"),
+    lessonObjective: document.querySelector("#lesson-objective"),
+    lessonTutorial: document.querySelector("#lesson-tutorial"),
+    lessonTargetPattern: document.querySelector("#lesson-target-pattern"),
+    lessonCompletionCondition: document.querySelector("#lesson-completion-condition"),
+    lessonProgress: document.querySelector("#lesson-progress"),
+    outputAlignmentLabel: document.querySelector("#output-alignment-label"),
+    spaceActionLabel: document.querySelector("#space-action-label"),
+    nodeDragTip: document.querySelector("#node-drag-tip"),
+    requiredNoteCopy: document.querySelector("#required-note-copy"),
+    streakMaximum: document.querySelector("#streak-maximum"),
     spectrumDifficulty: document.querySelector("#spectrum-difficulty"),
     spectrumProgress: document.querySelector("#spectrum-progress"),
     sampleSpectrum: document.querySelector("#sample-spectrum"),
@@ -83,21 +96,52 @@
   const PRISM_DISPERSION_SCALE = 25;
   const PRISM_STEERING_LIMIT = 0.4;
   // Mount and frame coefficients are fractional expansion per °C; prismAngle is radians per °C.
+  const CHAPTER_ONE = "CHAPTER 1 · THE CLOCKMAKER'S SECRET";
   const LEVELS = {
     apprentice: {
-      index: 1, name: "THE APPRENTICE", captureWindow: 0.17, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
+      index: 1, name: "THE FIRST SWING", captureWindow: 0.2, gravity: 9.81, pendulumLength: 3.5, damping: 0.018,
+      opticalMode: "pendulum",
+      lesson: {
+        chapter: CHAPTER_ONE, title: "The First Swing", objective: "Catch your first resonant note.",
+        tutorial: "Use A and D to guide the pendulum. Press SPACE as it passes the selected resonance mark. Prism and node alignment are not needed yet.",
+        targetPattern: "One pendulum resonance · Hydrogen Balmer key · 5 absorption lines.",
+        completionCondition: "Catch 1 resonant note and correctly match all five Hydrogen lines.",
+        stageHint: "FIRST SWING · A/D STEER THE PENDULUM · SPACE CATCHES THE NOTE",
+        completionMessage: "The pendulum answers your touch. The first Hydrogen key is yours.",
+        requiredNotes: 1
+      },
       thermal: { baseline: 38, referenceTemperature: 38, amplitude: 13, period: 22, warningLow: 32, warningHigh: 48, criticalLow: 25, criticalHigh: 55, expansion: { prismMount: 0.00045, relayMount: 0.0007, frameShear: 0.0001, prismAngle: 0.0015 } },
-      lock: { id: "balmer-lock", target: "hydrogen", objective: "Identify the Balmer-series absorption fingerprint.", difficulty: "Apprentice · broad match window", candidates: ["sodium", "hydrogen"] }
+      lock: { id: "balmer-lock", target: "hydrogen", objective: "Identify the five-line Balmer-series absorption fingerprint.", difficulty: "Beginner · two references", candidates: ["sodium", "hydrogen"] }
     },
     brassLedger: {
-      index: 2, name: "THE BRASS LEDGER", captureWindow: 0.15, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
+      index: 2, name: "THE HIDDEN SPECTRUM", captureWindow: 0.18, gravity: 9.81, pendulumLength: 3.3, damping: 0.019,
+      opticalMode: "prism",
+      lesson: {
+        chapter: CHAPTER_ONE, title: "The Hidden Spectrum", objective: "Reveal white light's hidden colours.",
+        tutorial: "Move optical node A onto the pendulum beam. Press SPACE to reveal white light, then use Q and E to steer one dispersed colour into the selected lock. Node B is not used in this lesson.",
+        targetPattern: "One dispersed band · Sodium's yellow D-line doublet · 588.995 and 589.592 nm.",
+        completionCondition: "Route a colour through prism A, catch 1 resonant note, and match both Sodium lines.",
+        stageHint: "HIDDEN SPECTRUM · ALIGN A · Q/E STEER A COLOUR · SPACE EMITS WHITE LIGHT",
+        completionMessage: "White light reveals its hidden colours. The twin-lens instrument is ready.",
+        requiredNotes: 1
+      },
       thermal: { baseline: 42, referenceTemperature: 42, amplitude: 16, period: 19, warningLow: 32, warningHigh: 54, criticalLow: 27, criticalHigh: 61, expansion: { prismMount: 0.00055, relayMount: 0.0008, frameShear: 0.00012, prismAngle: 0.0018 } },
-      lock: { id: "sodium-lock", target: "sodium", objective: "Resolve the closely spaced sodium D-line doublet.", difficulty: "Novice · doublet precision", candidates: ["helium", "sodium", "hydrogen"] }
+      lock: { id: "sodium-lock", target: "sodium", objective: "Resolve Sodium's closely spaced yellow D-line doublet.", difficulty: "Beginner · three references", candidates: ["helium", "sodium", "hydrogen"] }
     },
     heliumGallery: {
-      index: 3, name: "THE HELIUM GALLERY", captureWindow: 0.13, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
+      index: 3, name: "TWIN SPECTROSCOPE", captureWindow: 0.16, gravity: 9.81, pendulumLength: 3.0, damping: 0.020,
+      opticalMode: "twin",
+      lesson: {
+        chapter: CHAPTER_ONE, title: "Twin Spectroscope", objective: "Align both optical nodes and route a colour to the lock.",
+        tutorial: "Drag nodes A and B, or select each node and use W/S and the arrow keys. Align the white beam with A, then turn the prism with Q/E to send a separated colour through B and into the lock.",
+        targetPattern: "Two-node light path · Helium signature · 8 absorption lines from 388.865 to 667.815 nm.",
+        completionCondition: "Align A and B, catch 1 resonant note, and match all eight Helium lines.",
+        stageHint: "TWIN SPECTROSCOPE · ALIGN A THEN B · Q/E STEER THE PRISM · SPACE EMITS",
+        completionMessage: "Both optical nodes sing in alignment. Chapter One is complete.",
+        requiredNotes: 1
+      },
       thermal: { baseline: 46, referenceTemperature: 46, amplitude: 20, period: 16, warningLow: 32, warningHigh: 60, criticalLow: 24, criticalHigh: 68, expansion: { prismMount: 0.00065, relayMount: 0.00095, frameShear: 0.00015, prismAngle: 0.0021 } },
-      lock: { id: "helium-lock", target: "helium", objective: "Identify the neutral-helium line series.", difficulty: "Intermediate · eight-line pattern", candidates: ["lithium", "hydrogen", "helium", "sodium"] }
+      lock: { id: "helium-lock", target: "helium", objective: "Identify Helium's eight-line absorption fingerprint.", difficulty: "Beginner · three references", candidates: ["hydrogen", "helium", "sodium"] }
     },
     lithiumVault: {
       index: 4, name: "THE LITHIUM VAULT", captureWindow: 0.11, gravity: 9.81, pendulumLength: 2.8, damping: 0.021,
@@ -370,6 +414,11 @@
       this.renderSealedLock();
     }
 
+    completeLesson(levelIndex) {
+      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
+      this.renderLevelAvailability();
+    }
+
     renderOptions() {
       const fragment = document.createDocumentFragment();
       this.candidates.forEach((element, index) => {
@@ -512,7 +561,6 @@
     unlockActiveLock(candidate) {
       const levelIndex = this.currentLevel.index;
       this.completedLocks = Math.max(this.completedLocks, levelIndex);
-      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
       elements.spectrumProgress.textContent = `${String(this.completedLocks).padStart(2, "0")} / 07`;
       elements.lockButton.classList.add("is-unlocked");
       elements.lockButton.setAttribute("aria-label", `Level ${levelIndex} lock opened: ${candidate.name}`);
@@ -523,6 +571,13 @@
       this.renderLevelAvailability();
       this.sound.play(NOTES[Math.min(levelIndex - 1, NOTES.length - 1)]);
 
+      if (this.currentLevel.lesson) {
+        game.checkLessonCompletion();
+        return;
+      }
+
+      this.unlockedLevel = Math.max(this.unlockedLevel, Math.min(Object.keys(LEVELS).length, levelIndex + 1));
+      this.renderLevelAvailability();
       const nextLevel = Object.values(LEVELS).find((level) => level.index === levelIndex + 1);
       if (nextLevel) {
         elements.nextLevelButton.textContent = `ACTIVATE NEXT LOCK · ${nextLevel.name.replace("THE ", "")} ↗`;
@@ -1005,19 +1060,30 @@
       const source = opticalPath.source;
       const target = opticalPath.target;
 
+      if (opticalPath.mode === "pendulum") {
+        this.drawWhiteLightEmitter(source.x, source.y, time, lightIntensity);
+        return;
+      }
+
       if (lightIntensity > 0) {
         opticalPath.segments.forEach((segment) => this.drawBeamSegment(segment.start, segment.end, lightIntensity, segment.color));
         this.drawLightParticles(opticalPath.segments, time, lightIntensity);
       } else {
         this.drawGuideLine(source, opticalPath.projection);
         if (!opticalPath.incomingAligned) this.drawGuideLine(opticalPath.projection, nodeA);
-        this.drawGuideLine(nodeA, nodeB);
-        this.drawGuideLine(nodeB, target);
+        if (opticalPath.mode === "prism") {
+          this.drawGuideLine(nodeA, target);
+        } else {
+          this.drawGuideLine(nodeA, nodeB);
+          this.drawGuideLine(nodeB, target);
+        }
       }
 
       this.drawWhiteLightEmitter(source.x, source.y, time, lightIntensity);
       this.drawPrism(nodeA.x, nodeA.y, opticalPath.prismDirection, selectedOpticalNodeIndex === 0, lightIntensity > 0 && opticalPath.incomingAligned);
-      this.drawOpticalNode(nodeB.x, nodeB.y, "B", selectedOpticalNodeIndex === 1, lightIntensity > 0 && opticalPath.nodeBHit);
+      if (opticalPath.mode === "twin") {
+        this.drawOpticalNode(nodeB.x, nodeB.y, "B", selectedOpticalNodeIndex === 1, lightIntensity > 0 && opticalPath.nodeBHit);
+      }
       this.drawAlignmentReadout(opticalPath.incomingAligned, opticalPath.outputAligned);
     }
 
@@ -1409,6 +1475,10 @@
       this.renderer = renderer;
       this.sound = sound;
       this.spectrumPuzzle = new AbsorptionSpectrumPuzzle(sound);
+      this.currentLevel = LEVELS.apprentice;
+      this.lessonCompleted = false;
+      this.nextLevel = null;
+      this.requiredNotes = LEVELS.apprentice.lesson.requiredNotes;
       this.running = false;
       this.elapsed = 0;
       this.thermalElapsed = 0;
@@ -1462,10 +1532,13 @@
       const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
       const targetX = pivotX;
       const targetY = pivotY + length;
-      const sourceOffset = Math.min(length * 0.45, height * 0.18, height * 0.92 - targetY);
+      const isTwinMode = this.currentLevel.opticalMode === "twin";
+      const preferredOffset = isTwinMode ? Math.max(length * 0.45, height * 0.19, 60) : length * 0.45;
+      const offsetLimit = isTwinMode ? height * 0.25 : height * 0.18;
+      const sourceOffset = Math.min(preferredOffset, offsetLimit, height * 0.92 - targetY);
       const nodeAY = Math.min(height * 0.92, targetY + Math.max(30, sourceOffset));
       const nodeBX = targetX;
-      const nodeBY = (targetY + nodeAY) / 2;
+      const nodeBY = targetY + (nodeAY - targetY) * (isTwinMode ? 0.35 : 0.5);
       return [
         { x: targetX / width, y: nodeAY / height },
         { x: nodeBX / width, y: nodeBY / height }
@@ -1564,8 +1637,41 @@
     }
 
     start(level) {
+      this.currentLevel = level;
       this.running = true;
       this.paused = false;
+      this.lessonCompleted = false;
+      this.nextLevel = null;
+      this.requiredNotes = level.lesson ? level.lesson.requiredNotes : NOTES.length;
+      const opticalMode = level.opticalMode || "twin";
+      const lesson = level.lesson;
+      const gameScreen = document.querySelector("#game-screen");
+      gameScreen.dataset.opticalMode = opticalMode;
+      const canvasInstructions = opticalMode === "pendulum"
+        ? "Use A and D to guide the pendulum. Click a resonance lock and press Space as the pendulum passes it to catch a note."
+        : opticalMode === "prism"
+          ? "Align optical node A with the pendulum beam, use Q and E to steer a colour into the selected lock, and press Space to emit white light."
+          : "Align optical nodes A and B, use Q and E to steer a colour through both nodes into the selected lock, and press Space to emit white light.";
+      canvas.setAttribute("aria-label", `${lesson ? `${lesson.title}. ` : ""}${canvasInstructions}`);
+      elements.lessonBrief.hidden = !lesson;
+      elements.chapterTitle.textContent = lesson ? lesson.chapter : "THE SPECTRAL ARCHIVE";
+      elements.gameLevelTitle.textContent = lesson ? lesson.title : "The clockmaker's attic";
+      elements.lessonObjective.textContent = lesson ? lesson.objective : level.lock.objective;
+      elements.lessonTutorial.textContent = lesson ? lesson.tutorial : "Route the white beam through both optical nodes, resolve the elemental lock, and capture three resonant notes.";
+      elements.lessonTargetPattern.textContent = lesson ? lesson.targetPattern : `${level.lock.target.toUpperCase()} · ${level.lock.objective}`;
+      elements.lessonCompletionCondition.textContent = lesson ? lesson.completionCondition : "Open the elemental lock and capture all three resonant notes.";
+      elements.hint.textContent = lesson ? lesson.stageHint : "THERMAL DRIFT SHIFTS OPTICS · CALIBRATE A/B & PRISM · PRESS SPACE";
+      elements.spaceActionLabel.textContent = opticalMode === "pendulum" ? "CATCH RESONANCE"
+        : opticalMode === "prism" ? "EMIT WHITE LIGHT" : "EMIT WHITE BEAM";
+      elements.outputAlignmentLabel.textContent = opticalMode === "prism" ? "TARGET" : "OUT";
+      elements.nodeDragTip.textContent = opticalMode === "prism" ? "DRAG NODE A · CLICK LOCK TO SELECT"
+        : "DRAG A/B · CLICK LOCK TO SELECT";
+      elements.requiredNoteCopy.textContent = `${this.requiredNotes} resonant ${this.requiredNotes === 1 ? "note" : "notes"}`;
+      elements.streakMaximum.textContent = String(this.requiredNotes).padStart(2, "0");
+      elements.noteSlots.forEach((slot, index) => {
+        slot.hidden = index >= this.requiredNotes;
+        slot.classList.remove("is-lit");
+      });
       this.elapsed = 0;
       this.thermalElapsed = 0;
       this.thermalConfiguration = level.thermal;
@@ -1599,6 +1705,8 @@
       this.notes = 0;
       this.streak = 0;
       this.lastCapture = -Infinity;
+      this.updateLessonProgress();
+      elements.noteProgress.setAttribute("aria-label", `Zero of ${this.requiredNotes} notes found`);
       this.updateScore();
       elements.swing.textContent = "01";
       elements.overlay.classList.add("is-hidden");
@@ -1611,11 +1719,16 @@
     updateControls(delta) {
       const pendulumDirection = Number(this.pressedKeys.has("d")) - Number(this.pressedKeys.has("a"));
       this.controlInput += (pendulumDirection - this.controlInput) * Math.min(1, delta * 8);
-      const horizontal = Number(this.pressedKeys.has("arrowright")) - Number(this.pressedKeys.has("arrowleft"));
-      const vertical = Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
-      const prismDirection = Number(this.pressedKeys.has("e")) - Number(this.pressedKeys.has("q"));
+      const opticalMode = this.currentLevel.opticalMode || "twin";
+      const horizontal = opticalMode === "pendulum" ? 0
+        : Number(this.pressedKeys.has("arrowright")) - Number(this.pressedKeys.has("arrowleft"));
+      const vertical = opticalMode === "pendulum" ? 0
+        : Number(this.pressedKeys.has("s")) - Number(this.pressedKeys.has("w"));
+      const prismDirection = opticalMode === "pendulum" ? 0
+        : Number(this.pressedKeys.has("e")) - Number(this.pressedKeys.has("q"));
       this.prismRotation = Math.max(-0.65, Math.min(0.65, this.prismRotation + prismDirection * delta * 0.8));
-      const node = this.opticalNodes[this.selectedOpticalNodeIndex];
+      const nodeIndex = opticalMode === "prism" ? 0 : this.selectedOpticalNodeIndex;
+      const node = this.opticalNodes[nodeIndex];
       node.x = Math.max(0.04, Math.min(0.96, node.x + horizontal * delta * 0.42));
       node.y = Math.max(0.08, Math.min(0.92, node.y + vertical * delta * 0.42));
     }
@@ -1626,6 +1739,7 @@
 
     traceOpticalPath() {
       const { width, height } = this.renderer;
+      const opticalMode = this.currentLevel.opticalMode || "twin";
       const pivotX = width / 2;
       const pivotY = Math.max(36, height * 0.09);
       const length = Math.min(height * 0.67, width * 0.43) * this.pendulumLength / REFERENCE_PENDULUM_LENGTH;
@@ -1644,6 +1758,25 @@
         x: pivotX + Math.sin(targetAngle) * length,
         y: pivotY + Math.cos(targetAngle) * length
       };
+      if (opticalMode === "pendulum") {
+        return {
+          source,
+          projection: source,
+          opticalNodes,
+          nodeA,
+          nodeB,
+          target,
+          prismDirection: 0,
+          effectivePrismRotation: prismRotation,
+          incomingAligned: true,
+          nodeBHit: false,
+          outputAligned: true,
+          alignedBand: { name: "RESONANCE", color: "#e9d39b" },
+          segments: [],
+          mode: opticalMode
+        };
+      }
+
       const toNodeAX = nodeA.x - source.x;
       const toNodeAY = nodeA.y - source.y;
       const projectionDistance = toNodeAX * beamDirection.x + toNodeAY * beamDirection.y;
@@ -1665,10 +1798,33 @@
       const relayX = nodeB.x - nodeA.x;
       const relayY = nodeB.y - nodeA.y;
       const relayLength = Math.hypot(relayX, relayY);
-      const prismDirection = Math.atan2(relayY, relayX) + prismRotation;
+      const prismDirection = opticalMode === "prism"
+        ? Math.atan2(target.y - nodeA.y, target.x - nodeA.x) + prismRotation
+        : Math.atan2(relayY, relayX) + prismRotation;
 
       if (nodeAIntersection) {
-        if (relayLength > 20) {
+        if (opticalMode === "prism") {
+          const baseDirection = Math.atan2(target.y - nodeA.y, target.x - nodeA.x);
+
+          SPECTRUM.forEach((band) => {
+            const rayAngle = baseDirection + prismRotation + getDispersionAngle(band.wavelength);
+            const rayDirection = { x: Math.cos(rayAngle), y: Math.sin(rayAngle) };
+            const rayBoundary = rayToCanvasBoundary(nodeA, rayDirection, width, height);
+            const lockIntersection = rayCircleIntersection(nodeA, rayDirection, target, 16, rayBoundary.distance);
+            segments.push({
+              start: nodeAIntersection.point,
+              end: lockIntersection ? lockIntersection.point : rayBoundary.point,
+              color: band.color
+            });
+            if (!lockIntersection) return;
+
+            outputAligned = true;
+            if (Math.abs(angleDifference(rayAngle, baseDirection)) < closestBandAlignment) {
+              closestBandAlignment = Math.abs(angleDifference(rayAngle, baseDirection));
+              alignedBand = band;
+            }
+          });
+        } else if (relayLength > 20) {
           const baseDirection = Math.atan2(relayY, relayX);
           const targetX = target.x - nodeB.x;
           const targetY = target.y - nodeB.y;
@@ -1730,16 +1886,20 @@
         nodeBHit,
         outputAligned,
         alignedBand,
-        segments
+        segments,
+        mode: opticalMode
       };
     }
 
     selectOpticalNodeAt(x, y) {
       const { width, height } = this.renderer;
+      const opticalMode = this.currentLevel.opticalMode || "twin";
+      if (opticalMode === "pendulum") return false;
       const opticalNodes = this.getThermallyAdjustedOpticalNodes();
       let closestIndex = -1;
       let closestDistance = 24;
       opticalNodes.forEach((node, index) => {
+        if (opticalMode === "prism" && index !== 0) return;
         const distance = Math.hypot(x - node.x * width, y - node.y * height);
         if (distance < closestDistance) {
           closestIndex = index;
@@ -1792,6 +1952,56 @@
       return Number(elements.lightPower.value) / 100 * fadeIn * fadeOut * flicker;
     }
 
+    updateLessonProgress() {
+      const lesson = this.currentLevel.lesson;
+      if (!lesson) return;
+      const hasNote = this.notes >= lesson.requiredNotes;
+      const hasLock = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
+      const noteStatus = hasNote ? "RESONANCE CAUGHT" : `NOTE ${this.notes}/${lesson.requiredNotes}`;
+      const lockStatus = hasLock ? "ELEMENT LOCK OPEN" : "ELEMENT LOCK SEALED";
+      elements.lessonProgress.textContent = `${noteStatus} · ${lockStatus}`;
+    }
+
+    checkLessonCompletion() {
+      const lesson = this.currentLevel.lesson;
+      if (!lesson || this.lessonCompleted) return;
+      this.updateLessonProgress();
+      const lockOpened = this.spectrumPuzzle.activeLock && this.spectrumPuzzle.activeLock.state === "unlocked";
+      if (this.notes >= lesson.requiredNotes && lockOpened) this.completeLesson();
+    }
+
+    completeLesson() {
+      const lesson = this.currentLevel.lesson;
+      if (!lesson || this.lessonCompleted) return;
+      this.lessonCompleted = true;
+      this.running = false;
+      this.paused = false;
+      this.pressedKeys.clear();
+      this.controlInput = 0;
+      this.nextLevel = Object.values(LEVELS).find((level) => level.index === this.currentLevel.index + 1) || null;
+      this.spectrumPuzzle.completeLesson(this.currentLevel.index);
+      if (this.nextLevel) selectedLevel = this.nextLevel;
+
+      const isChapterComplete = this.currentLevel.index === 3;
+      elements.nextLevelButton.hidden = true;
+      elements.hint.classList.remove("is-visible");
+      elements.lessonProgress.textContent = isChapterComplete ? "CHAPTER ONE COMPLETE" : "LESSON COMPLETE · NEXT LESSON UNLOCKED";
+      elements.overlay.classList.add("is-complete");
+      elements.overlay.classList.remove("is-hidden");
+      elements.overlay.querySelector(".overlay-ring span").textContent = "✓";
+      elements.overlay.querySelector(".overlay-kicker").textContent = isChapterComplete
+        ? "CHAPTER ONE · COMPLETE"
+        : `CHAPTER ONE · LESSON ${this.currentLevel.index} COMPLETE`;
+      elements.overlay.querySelector(".overlay-copy").textContent = this.nextLevel && this.nextLevel.index <= 3
+        ? `${lesson.completionMessage} Next lesson: ${this.nextLevel.lesson.title}.`
+        : lesson.completionMessage;
+      document.querySelector("#stage-start-button").innerHTML = this.nextLevel && this.nextLevel.index <= 3
+        ? `CONTINUE · ${this.nextLevel.lesson.title.toUpperCase()} <span>↗</span>`
+        : "VIEW LEVEL ARCHIVE <span>↗</span>";
+      this.setStatus("LESSON COMPLETE");
+      this.showFeedback("CHAPTER OBJECTIVE COMPLETE");
+    }
+
     pause() {
       if (!this.running) return;
       this.running = false;
@@ -1816,6 +2026,11 @@
       if (!this.running || this.elapsed - this.lastCapture < 0.3) return;
       this.lastCapture = this.elapsed;
 
+      if (this.currentLevel.lesson && this.notes >= this.requiredNotes) {
+        this.checkLessonCompletion();
+        return;
+      }
+
       const alignment = this.traceOpticalPath();
       const miss = (message, status) => {
         this.streak = 0;
@@ -1825,13 +2040,16 @@
         this.showFeedback(message, true);
       };
 
-      if (!alignment.incomingAligned) {
+      if (this.currentLevel.opticalMode !== "pendulum" && !alignment.incomingAligned) {
         miss("ALIGN NODE A WITH THE PENDULUM BEAM", "NODE A IS OUT OF ALIGNMENT");
         return;
       }
 
-      if (!alignment.outputAligned) {
-        miss("ROTATE THE PRISM TO SEND A COLOUR THROUGH NODE B", "NO SPECTRAL RAY REACHES THE LOCK");
+      if (this.currentLevel.opticalMode !== "pendulum" && !alignment.outputAligned) {
+        const message = this.currentLevel.opticalMode === "prism"
+          ? "ROTATE THE PRISM TO SEND A COLOUR TO THE LOCK"
+          : "ROTATE THE PRISM TO SEND A COLOUR THROUGH NODE B";
+        miss(message, "NO SPECTRAL RAY REACHES THE LOCK");
         return;
       }
 
@@ -1840,10 +2058,20 @@
         this.streak += 1;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
         elements.noteSlots[this.notes - 1].classList.add("is-lit");
-        elements.noteProgress.setAttribute("aria-label", `${this.notes} of 3 notes found`);
-        this.sound.play(NOTES[this.notes - 1]);
+        elements.noteProgress.setAttribute("aria-label", `${this.notes} of ${this.requiredNotes} notes found`);
+        this.sound.play(NOTES[Math.min(this.notes - 1, NOTES.length - 1)]);
         this.flashStage();
         this.updateScore();
+
+        if (this.currentLevel.lesson) {
+          this.checkLessonCompletion();
+          if (!this.lessonCompleted) {
+            const target = ELEMENTS[this.currentLevel.lock.target].name.toUpperCase();
+            this.setStatus("RESONANCE CAPTURED · IDENTIFY THE ELEMENT");
+            this.showFeedback(`NOTE RECORDED · MATCH THE ${target} LOCK`);
+          }
+          return;
+        }
 
         if (this.notes === NOTES.length) {
           this.running = false;
@@ -1960,11 +2188,17 @@
       card.classList.toggle("is-selected", selected);
       card.setAttribute("aria-pressed", String(selected));
     });
+    elements.overlay.classList.remove("is-complete");
+    elements.overlay.querySelector(".overlay-ring span").textContent = "✦";
     elements.overlay.querySelector(".overlay-kicker").textContent = "THE ENGINE IS SLEEPING";
     elements.overlay.querySelector(".overlay-copy").textContent = "Begin the field study to awaken the spectroscope.";
     document.querySelector("#stage-start-button").innerHTML = "AWAKEN THE ENGINE <span>↗</span>";
-    elements.noteSlots.forEach((slot) => slot.classList.remove("is-lit"));
-    elements.noteProgress.setAttribute("aria-label", "Zero of three notes found");
+    elements.noteSlots.forEach((slot) => {
+      slot.classList.remove("is-lit");
+      slot.hidden = false;
+    });
+    const requiredNotes = level.lesson ? level.lesson.requiredNotes : NOTES.length;
+    elements.noteProgress.setAttribute("aria-label", `Zero of ${requiredNotes} notes found`);
     elements.swing.textContent = "—";
     elements.overlay.classList.add("is-hidden");
     navigateTo("game-screen");
@@ -1973,7 +2207,17 @@
   }
 
   document.querySelector("#start-button").addEventListener("click", () => startGame(LEVELS.apprentice));
-  document.querySelector("#stage-start-button").addEventListener("click", () => startGame(selectedLevel));
+  document.querySelector("#stage-start-button").addEventListener("click", () => {
+    if (game.lessonCompleted) {
+      if (game.nextLevel && game.nextLevel.index <= 3) {
+        startGame(game.nextLevel);
+      } else {
+        navigateTo("level-select");
+      }
+      return;
+    }
+    startGame(selectedLevel);
+  });
   document.querySelector("#instructions-play").addEventListener("click", () => startGame(selectedLevel));
   document.querySelectorAll(".level-card").forEach((card) => {
     card.addEventListener("click", () => {

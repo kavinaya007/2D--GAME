@@ -75,6 +75,13 @@ h1 em { color: var(--gold); font-weight: 500; }
 .instrument-heading { display: flex; min-height: 46px; align-items: center; justify-content: space-between; margin: 0 4px 14px; }
 .panel-kicker { margin: 0 0 5px; font-size: 8px; letter-spacing: .18em; }
 .instrument-heading h2 { margin: 0; color: #e9e1d1; font: 500 19px var(--serif); }
+.lesson-brief { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr); gap: 10px 19px; margin: 0 4px 14px; padding: 11px 13px 9px; border: 1px solid rgba(195, 159, 96, .18); background: rgba(5, 14, 20, .34); }
+.lesson-brief[hidden] { display: none; }
+.lesson-brief-item { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.lesson-brief-item > span { color: #bda56f; font: 7px var(--mono); letter-spacing: .12em; }
+.lesson-brief-item strong, .lesson-brief-item p { margin: 0; color: #c3c4b8; font-size: 9px; font-weight: 400; line-height: 1.5; }
+.lesson-brief-item strong { color: #e3d3ad; font-weight: 500; }
+.lesson-progress { grid-column: 1 / -1; margin: 0; padding-top: 6px; border-top: 1px solid rgba(195, 159, 96, .12); color: #9dcda8; font: 7px var(--mono); letter-spacing: .09em; }
 .instrument-status { color: #9a9d91; font: 8px var(--mono); letter-spacing: .13em; }
 .status-orb { width: 5px; height: 5px; margin-right: 7px; background: #737d7a; box-shadow: none; }
 .instrument-status.is-active .status-orb { background: #d9bf7e; box-shadow: 0 0 9px rgba(217, 191, 126, .8); }
@@ -92,6 +99,8 @@ h1 em { color: var(--gold); font-weight: 500; }
 .overlay-ring { display: grid; width: 54px; height: 54px; margin-bottom: 14px; place-items: center; border: 1px solid rgba(214, 185, 126, .53); border-radius: 50%; box-shadow: 0 0 30px rgba(208, 174, 109, .14), inset 0 0 20px rgba(208, 174, 109, .08); color: var(--gold); font-size: 19px; animation: breathe 3s ease-in-out infinite; }
 .overlay-kicker { margin: 0 0 6px; color: #deca9e; font: 9px var(--mono); letter-spacing: .18em; }
 .overlay-copy { margin: 0 0 17px; color: #9da6a5; font-size: 11px; }
+#stage-overlay.is-complete .overlay-ring { border-color: rgba(139, 218, 160, .64); color: #9de0ac; box-shadow: 0 0 32px rgba(114, 214, 137, .2), inset 0 0 20px rgba(114, 214, 137, .12); }
+#stage-overlay.is-complete .overlay-copy { max-width: 360px; line-height: 1.65; }
 .stage-start { border: 0; background: transparent; color: #ddc58e; cursor: pointer; font: 9px var(--mono); letter-spacing: .13em; }
 .stage-start:hover { color: #fff0c1; }
 .stage-start span { margin-left: 6px; }
@@ -117,6 +126,7 @@ h1 em { color: var(--gold); font-weight: 500; }
 .muted { color: #788487; }
 .info-divider { width: 1px; height: 33px; margin: 0 22px; background: rgba(195, 159, 96, .16); }
 .note-slots { display: flex; gap: 7px; }
+.note-slot[hidden] { display: none; }
 .note-slot { width: 11px; height: 11px; border: 1px solid rgba(191, 164, 112, .42); border-radius: 50%; transition: background .3s, box-shadow .3s; }
 .note-slot.is-lit { border-color: #e6cc88; background: #ddc27c; box-shadow: 0 0 11px rgba(226, 194, 120, .72); animation: note-pop .45s ease-out; }
 .help-link { margin-left: auto; padding: 8px 0 8px 12px; border: 0; background: transparent; color: #a59c83; cursor: pointer; font: 8px var(--mono); letter-spacing: .13em; white-space: nowrap; }
@@ -140,6 +150,7 @@ h1 em { color: var(--gold); font-weight: 500; }
   h1 { font-size: clamp(36px, 7vw, 48px); }
   .intro-description { max-width: 450px; }
   .observatory { padding: 17px 14px 0; }
+  .lesson-brief { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .stage-frame { height: clamp(300px, 61vw, 410px); }
   .game-info { flex-wrap: wrap; min-height: 0; gap: 14px 5px; padding: 17px 5px; }
   .objective-block { flex-basis: calc(53% - 5px); }
@@ -170,6 +181,8 @@ h1 em { color: var(--gold); font-weight: 500; }
   .button { min-height: 40px; padding: 0 12px; gap: 9px; font-size: 10px; }
   .button-quiet { padding: 0 7px; }
   .observatory { padding: 14px 9px 0; }
+  .lesson-brief { gap: 7px; margin-right: 2px; margin-left: 2px; padding: 9px; }
+  .lesson-brief-item strong, .lesson-brief-item p { font-size: 8px; }
   .instrument-heading { margin: 0 2px 11px; }
   .instrument-heading h2 { font-size: 17px; }
   .instrument-status { font-size: 7px; }
@@ -294,6 +307,8 @@ h1 em { color: var(--gold); font-weight: 500; }
 .stability-track span { display: block; width: 100%; height: 100%; background: var(--thermal-color); box-shadow: 0 0 7px var(--thermal-color); transition: width .3s ease-out, background .3s; }
 .controls-hud { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px 18px; padding: 12px 8px 11px; border-bottom: 1px solid rgba(195, 159, 96, .15); color: #8e9995; font: 8px var(--mono); letter-spacing: .065em; }
 .controls-hud > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.game-screen[data-optical-mode="pendulum"] .optics-only-control,
+.game-screen[data-optical-mode="pendulum"] .optical-readout { display: none; }
 .controls-hud kbd { display: inline-grid; min-width: 17px; height: 17px; place-items: center; padding: 0 4px; border: 1px solid rgba(208, 183, 130, .34); color: #d5c292; font: 8px var(--mono); }
 .beam-power-control { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #a7a28e; }
 .beam-power-control input { width: 68px; height: 12px; margin: 0; accent-color: #e8dfcb; cursor: pointer; }
@@ -468,6 +483,6 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .specimen-heading, .comparison-heading { font-size: 7px; }
   .element-options { grid-template-columns: 1fr; }
   .comparison-result { font-size: 8px; }
-  .stage-hint { max-width: 43%; }
-  .stage-readout { max-width: 46%; font-size: 7px; }
+  .stage-hint { right: 12px; bottom: 9px; left: 12px; max-width: none; text-align: center; }
+  .stage-readout { right: 12px; bottom: 70px; left: 12px; max-width: none; justify-content: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 5px; background: rgba(7, 15, 20, .58); font-size: 7px; }
 }
